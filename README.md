@@ -6,11 +6,40 @@ Tokomak is a tool for developers and teams to understand LLM API spending and ev
 
 ## Current status
 
-Phase 2 adds a versioned, offline catalogue of 19 text models from six providers, task-specific quality ratings, strict workload and AI draft schemas, and typed contracts for future results. The homepage remains the Phase 1 introduction. No optimizer, workload UI, API calls or persistence have been added.
+Phase 3 adds an offline TypeScript engine for 19 text models from six providers. It validates workloads, estimates baseline spend and compares keeping, replacing or splitting traffic between models. Each plan uses the applicable batch and cache rates. Reports separate technical savings from the fictional Meterline discount. The homepage remains the Phase 1 introduction.
 
 Start with [pricing sources](PRICING_SOURCES.md), [model tiers](MODEL_TIERS.md) and the [test guide](TESTS.md). Run `npm test` to validate the snapshot locally without a server or credentials.
 
-Later phases will support manual and natural-language workload input, deterministic comparisons of models, prompt caching, batching, routing and committed capacity, an interactive dashboard, saved and shareable reports with Open Graph previews, lead capture and transactional email. Rate limits and spending controls will accompany paid API calls.
+Later phases will support manual and natural-language workload input, an interactive dashboard, saved and shareable reports with Open Graph previews, lead capture and transactional email. Rate limits and spending controls will accompany paid API calls.
+
+## Using the engine
+
+Import from [the optimizer](src/features/optimizer/index.ts) in application code or Vitest. This example uses synthetic traffic and the local catalogue.
+
+```ts
+import { generateOptimizationReport } from "@/features/optimizer";
+
+const report = generateOptimizationReport({
+  workloads: [
+    {
+      id: "synthetic-summary",
+      providerId: "openai",
+      modelId: "astra-6.3",
+      monthlyRequests: 100_000,
+      averageInputTokens: 4096,
+      averageOutputTokens: 256,
+      task: "summarisation",
+      qualityRequirement: "good-enough",
+      repeatedPrefixPercent: 50,
+      delayable24hPercent: 25,
+    },
+  ],
+});
+```
+
+Use `report.baseline.totalUsd` for current monthly spend, `report.recommended.totalUsd` for the technical plan and `report.optimizedMonthlyUsd` for the hypothetical committed price. Inspect `report.results` for models, traffic groups, alternatives, sources, steps and warnings. A `review` line has no qualifying recommendation within budget. Validate quality, timing and reuse on real traffic before migrating.
+
+For one workload use `calculateBaseline(workload)` or `optimizeWorkload(workload)`. All three entry points accept optional [calculation settings](ARCHITECTURE.md#calculation-settings) as a second argument. Invalid inputs raise a Zod error.
 
 ## Local setup
 
@@ -41,7 +70,7 @@ Open [localhost:3000](http://localhost:3000). To preview the production app, sto
 
 ## Environment
 
-Leave the environment unset through Phase 2. [`.env.example`](.env.example) lists future server settings for the app origin, Supabase, Gemini, a daily USD spending limit, Resend and a verified sender. These values are unused and the limit is not enforced yet.
+Leave the environment unset through Phase 3. [`.env.example`](.env.example) lists future server settings for the app origin, Supabase, Gemini, a daily USD spending limit, Resend and a verified sender. These values are unused and the limit is not enforced yet.
 
 When an integration is implemented, copy the template to `.env.local`, fill only the required values and restart the server. In PowerShell use `Copy-Item .env.example .env.local` if that file does not already exist. Keep real credentials out of Git, browser code and variables beginning with `NEXT_PUBLIC_`.
 

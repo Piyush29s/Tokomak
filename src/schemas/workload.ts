@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { catalogue } from "@/data/catalogue";
 import { getModelById, isModelSupported } from "@/lib/catalogue";
+import type { AIModel } from "@/types/domain";
 
 import { providerIdSchema, qualityRequirementSchema, taskTypeSchema } from "./catalogue";
 
@@ -78,6 +79,14 @@ function checkModel(values: Partial<z.infer<typeof fields>>, ctx: z.RefinementCt
       "modelId",
       `Select a model served by ${providerId} or change the provider to ${model.providerId}.`,
     );
+  for (const failure of tokenLimitIssues(model, input, output))
+    issue(failure.key, failure.message);
+}
+
+export function tokenLimitIssues(model: AIModel, input?: number, output?: number) {
+  type Failure = { key: "averageInputTokens" | "averageOutputTokens"; message: string };
+  const failures: Failure[] = [];
+  const issue = (key: Failure["key"], message: string) => failures.push({ key, message });
   const inputLimit = model.maxInputTokens ?? model.contextWindow;
   if (input !== undefined && input > inputLimit)
     issue("averageInputTokens", `${model.name} allows up to ${inputLimit} input tokens.`);
@@ -98,6 +107,7 @@ function checkModel(values: Partial<z.infer<typeof fields>>, ctx: z.RefinementCt
       "averageOutputTokens",
       `Input and output together must fit ${model.name}'s ${model.contextWindow}-token context.`,
     );
+  return failures;
 }
 
 export const workloadSchema = fields.extend({ id }).superRefine(checkModel);

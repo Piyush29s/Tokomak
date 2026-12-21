@@ -5,6 +5,7 @@
 - **Hours worked** — [Enter your actual hours]
 - **Shipped today** — Initialized the Next.js application, shared Tokomak shell, strict TypeScript, Tailwind CSS and shadcn/ui setup. Added formatting, linting, a Vitest utility test, CI configuration, an environment template and repository documentation.
   - Phase 2 added workload and intake validation, typed output contracts, offline catalogue queries, and a dated pricing snapshot for 19 models across six providers. Documented pricing sources, quality judgments and test coverage. Added tests for data integrity, invalid inputs and documentation consistency.
+  - Phase 3 added deterministic baseline pricing, quality and token checks, comparisons of retention, replacement and routing, and per-group batch and cache estimates. Added a separate fictional Meterline scenario, reconciled workload and aggregate reports, synthetic calculation tests and catalogue-wide checks. Ran a synthetic summarisation example and documented the assumptions.
 - **Learned** — [Add your own reflection]
 - **Stuck on** — [Record any blockers you encountered]
 - **Tomorrow** — [Add your intended next steps]
