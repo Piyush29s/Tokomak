@@ -147,6 +147,18 @@ export const submissionSchema = z
   })
   .superRefine(checkSize);
 
+// Manual drafts may omit unfinished fields. Any supplied value still has to be valid.
+export const manualDraftSchema = z
+  .strictObject({
+    version: z.literal(1),
+    workloads: z
+      .array(fields.partial().extend({ id }).superRefine(checkModel))
+      .min(1)
+      .max(limits.workloads)
+      .superRefine(uniqueIds),
+  })
+  .superRefine(checkSize);
+
 const note = z.string().max(limits.noteLength).trim().min(1);
 const provenance = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("explicit") }),

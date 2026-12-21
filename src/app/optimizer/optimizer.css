@@ -1,0 +1,449 @@
+@layer components {
+  .builder {
+    max-width: 1184px;
+    padding-block: clamp(38px, 4.2vw, 68px) 84px;
+  }
+  .builder h1 {
+    font-size: clamp(2.6rem, 5vw, 4.3rem);
+  }
+  .builder-intro {
+    margin-top: 12px;
+  }
+  .builder-tools,
+  .builder-tools p,
+  .builder-tools button,
+  .card-bar,
+  .card-toggle,
+  .summary h2,
+  .slider,
+  .summary dl div,
+  .field-error,
+  .builder dialog p {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .builder-tools {
+    margin: 24px 0 12px;
+    justify-content: space-between;
+    font-size: 0.85rem;
+  }
+  .builder-tools p {
+    color: var(--muted-foreground);
+  }
+  .builder-tools button {
+    min-height: 44px;
+    flex-shrink: 0;
+    padding: 0 6px;
+  }
+  .builder-tools button:hover {
+    color: var(--ring);
+  }
+  .builder-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(338px, 32%);
+    gap: 24px;
+    align-items: start;
+  }
+  .workloads {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workload-card {
+    --pad: clamp(18px, 2.1vw, 30px);
+    min-width: 0;
+  }
+  .card-bar {
+    padding: 8px 12px 8px var(--pad);
+    background: linear-gradient(90deg, #212126, #19191d);
+    gap: 4px;
+    border-left: 3px solid var(--primary);
+  }
+  .card-toggle {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    font-weight: 650;
+    font-size: 1.06rem;
+  }
+  .card-toggle[aria-expanded="false"] svg:first-child {
+    transform: rotate(-90deg);
+  }
+  .card-toggle svg {
+    transition: transform 0.16s;
+  }
+  .card-fields,
+  .counts,
+  .result dl {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .card-fields {
+    padding: var(--pad);
+  }
+  .span-row,
+  .model-info {
+    grid-column: 1/-1;
+  }
+  .model-info {
+    font: 400 0.75rem/1.65 var(--technical);
+    color: #b5b5bf;
+    display: flex;
+    gap: 4px 16px;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+    margin-top: -6px;
+  }
+  .field,
+  .field-group {
+    min-width: 0;
+  }
+  .field label {
+    font-size: 0.875rem;
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 550;
+  }
+  .field label span,
+  .hint {
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+  .field input:not([type="range"]),
+  .field select {
+    width: 100%;
+    min-height: 46px;
+    background: #0f0f12;
+    padding: 10px 13px;
+    border-radius: var(--radius);
+    border: 1px solid var(--input);
+    font-size: 0.93rem;
+  }
+  .field input::placeholder,
+  .field select:required:invalid {
+    color: var(--muted-foreground);
+  }
+  .field input:not([type="range"]):hover,
+  .field select:hover:not(:disabled) {
+    border-color: #898994;
+  }
+  .field input:focus,
+  .field select:focus {
+    border-color: var(--primary);
+  }
+  .field input[aria-invalid="true"],
+  .field select[aria-invalid="true"] {
+    border-color: var(--destructive);
+  }
+  .field input[inputmode],
+  .summary dd,
+  .result dd,
+  .estimate strong {
+    font-family: var(--technical);
+    font-variant-numeric: tabular-nums;
+  }
+  .select-wrap,
+  .percent-box {
+    position: relative;
+  }
+  .field select {
+    appearance: none;
+    text-overflow: ellipsis;
+    padding-right: 35px;
+  }
+  .field option {
+    color: var(--foreground);
+    background: var(--card);
+  }
+  .select-wrap svg,
+  .percent-box span {
+    position: absolute;
+    top: 50%;
+    right: 13px;
+    transform: translateY(-50%);
+    color: #bebec9;
+    pointer-events: none;
+  }
+  .hint,
+  .field-error {
+    font-size: 0.8rem;
+    line-height: 1.55;
+    margin-top: 7px;
+  }
+  .field-error,
+  .builder dialog p {
+    align-items: start;
+  }
+  .field-error {
+    color: var(--destructive);
+    gap: 6px;
+  }
+  .field-error svg {
+    margin-top: 2px;
+  }
+  .builder .warning {
+    color: var(--warning);
+  }
+  .field-group {
+    margin: 0 var(--pad);
+    padding: 20px 0 var(--pad);
+    border-top: 1px solid var(--border);
+  }
+  .field-group legend {
+    color: #c6c6cf;
+    padding-right: 14px;
+    font-size: 0.71rem;
+  }
+  .counts,
+  .result dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .percent + .percent {
+    margin-top: 22px;
+  }
+  .slider {
+    gap: 22px;
+  }
+  .slider input[type="range"] {
+    height: 44px;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    appearance: none;
+    accent-color: var(--primary);
+    background: linear-gradient(90deg, var(--primary) var(--fill), #666671 var(--fill))
+      center/100% 5px no-repeat;
+  }
+  .slider input::-webkit-slider-thumb {
+    appearance: none;
+    background: var(--primary);
+    border: 2px solid #ff737c;
+    border-radius: 2px;
+    width: 17px;
+    height: 23px;
+  }
+  .slider input::-moz-range-thumb {
+    background: var(--primary);
+    border: 2px solid #ff737c;
+    border-radius: 2px;
+    width: 15px;
+    height: 21px;
+  }
+  .percent-box {
+    width: 108px;
+    flex-shrink: 0;
+  }
+  .percent-box input:not([type="range"]) {
+    padding-right: 32px;
+    text-align: right;
+  }
+  .button.add {
+    border-style: dashed;
+    width: 100%;
+  }
+  .summary {
+    position: sticky;
+    top: calc(var(--nav-height) + 24px);
+    min-width: 0;
+  }
+  .summary .panel {
+    background: linear-gradient(145deg, #201a1e, var(--card) 37%);
+    padding: clamp(19px, 2vw, 28px);
+    position: relative;
+  }
+  .summary .panel::before {
+    content: "";
+    position: absolute;
+    width: 60px;
+    height: 10px;
+    right: 20px;
+    top: 0;
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--secondary) 0 3px,
+      transparent 3px 6px
+    );
+  }
+  .summary h2 {
+    font:
+      650 1.125rem/1.5 var(--inter),
+      sans-serif;
+    letter-spacing: -0.03em;
+    text-transform: none;
+  }
+  .summary h2 svg {
+    color: var(--ring);
+  }
+  .summary dl {
+    padding: 19px 0;
+    margin: 20px 0;
+    border-block: 1px solid var(--border);
+    font-size: 0.89rem;
+  }
+  .summary dl div {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  .summary dl div + div {
+    margin-top: 12px;
+  }
+  .builder dt {
+    color: #bbbbc4;
+    font-size: 0.88rem;
+  }
+  .summary dd {
+    margin-left: auto;
+  }
+  .estimate strong,
+  .result dd {
+    display: block;
+    font-size: clamp(1.3rem, 2.25vw, 2rem);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    letter-spacing: -0.055em;
+  }
+  .estimate .technical {
+    font-size: 0.69rem;
+    margin-bottom: 6px;
+    color: var(--muted-foreground);
+  }
+  .estimate p {
+    font-size: 0.84rem;
+  }
+  .summary .button {
+    width: 100%;
+    margin-top: 22px;
+    font-size: 0.9rem;
+    padding-inline: 10px;
+    gap: 8px;
+  }
+  .summary .text-link {
+    font-size: 0.85rem;
+    margin-top: 8px;
+    color: #c5c5d0;
+  }
+  .result {
+    margin-top: 28px;
+    padding: clamp(20px, 3vw, 40px);
+    animation: reveal 0.16s ease-out;
+  }
+  .result h2 {
+    font-size: 2.2rem;
+  }
+  .result dl {
+    margin: 26px 0;
+  }
+  .result dd {
+    margin-top: 6px;
+  }
+  .result dl div:last-child dd {
+    color: var(--success);
+  }
+  .result p:not(.eyebrow) {
+    font-size: 0.9rem;
+    margin-top: 12px;
+  }
+  .builder dialog {
+    margin: auto;
+    padding: 28px;
+    background: var(--card);
+    color: var(--foreground);
+    max-width: min(440px, 91%);
+    border: 1px solid var(--secondary);
+  }
+  .builder dialog::backdrop {
+    background: #000b;
+  }
+  .builder dialog h2 {
+    font-size: 2rem;
+  }
+  .builder dialog p {
+    margin: 18px 0 25px;
+    font-size: 0.95rem;
+  }
+  .builder dialog svg {
+    color: var(--warning);
+  }
+  .builder dialog .button {
+    min-height: 44px;
+    padding: 10px 16px;
+  }
+  @media (max-width: 1050px) {
+    .builder-grid {
+      gap: 16px;
+    }
+    .counts,
+    .card-fields {
+      gap: 13px;
+    }
+    .counts label {
+      font-size: 0.81rem;
+    }
+  }
+  @media (max-width: 940px) {
+    .builder-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+    }
+    .summary {
+      position: static;
+    }
+    .summary .button {
+      font-size: 1rem;
+    }
+  }
+  @media (max-width: 660px) {
+    .builder .eyebrow {
+      margin-bottom: 12px;
+    }
+    .builder-intro {
+      font-size: 0.93rem;
+    }
+    .builder-tools {
+      margin-top: 16px;
+      font-size: 0.78rem;
+    }
+    .builder-tools p {
+      gap: 7px;
+    }
+    .counts,
+    .card-fields,
+    .result dl {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+    .counts label {
+      font-size: 0.875rem;
+    }
+    .card-bar {
+      padding: 5px 7px 5px 14px;
+    }
+    .card-toggle {
+      font-size: 0.95rem;
+      gap: 6px;
+    }
+    .field input:not([type="range"]),
+    .field select {
+      font-size: 1rem;
+    }
+    .slider {
+      gap: 15px;
+    }
+    .result dd,
+    .estimate strong {
+      font-size: 1.5rem;
+    }
+    .summary .button {
+      font-size: 0.9rem;
+    }
+  }
+  @media (max-height: 650px) {
+    .summary {
+      position: static;
+    }
+  }
+}

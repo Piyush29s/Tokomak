@@ -32,8 +32,25 @@ Run `npm test -- tests/optimizer` for the engine or `npx vitest run tests/optimi
 
 The **never double-counts replacement, routing, batch, cache or committed capacity** test starts with USD 12 in synthetic monthly spend. The replacement costs USD 7 at list rates. Batching half the requests brings it to USD 4.80. Separate cache writes and reads in each pool reduce it to USD 3.76875. The fictional discount leaves USD 3.015. The test checks every step and all five credits, including zero routing credit despite an available routing alternative. They must total USD 8.985.
 
+## Manual workload builder
+
+Run `npm test -- tests/builder.test.ts`. [builder.test.ts](tests/builder.test.ts) exercises immutable edits, duplication, removal, limits, provider changes, model mismatches, numeric conversion, percentages, required selections, output caps and live baseline agreement with the report engine. A per-test storage substitute covers complete and unfinished drafts, malformed JSON, outdated versions, incompatible rows, duplicate IDs, blocked storage, invalid edits and targeted reset.
+
+For a browser regression check, run `npm run dev`. Inspect all four routes at 360, 390, 768, 1024 and 1440 CSS pixels. Check keyboard focus, the mobile menu and Escape, anchor navigation, FAQ disclosure and layout overflow. Follow the main CTA, change provider, submit an incomplete card and verify focus. Use the README example to compare the displayed baseline and technical savings against the engine. Duplicate and edit a second card, refresh to restore the inputs, then cancel and confirm Reset. The report should clear on edit or refresh. For performance testing, run Lighthouse mobile against a production build served with `npm start`.
+
+### Phase 4 local measurements
+
+Lighthouse 12.8.2 mobile against the production build on localhost, 2026-12-21. Scores are from one run per page and can vary by machine and hosting conditions.
+
+| Route        | Performance | Accessibility | Best Practices |
+| ------------ | ----------: | ------------: | -------------: |
+| `/`          |          91 |           100 |            100 |
+| `/optimizer` |          95 |           100 |            100 |
+
+Chrome checks covered all four routes at the five widths above. Automated axe checks on the initial page states at 360 and 1440 pixels reported no violations for the WCAG 2 A, AA and 2.1 AA rule tags. These checks do not establish full accessibility conformance.
+
 ## Updating the catalogue
 
 Review the official pages linked from [pricing sources](PRICING_SOURCES.md). Update the TypeScript snapshot and both reference documents together. Keep the model links in the first table column and the task columns in schema order. The documentation tests check agreement with local records. They cannot detect a changed external price, expired link, revised alias or a provider-side access restriction. Reverify manually during submission week.
 
-Before handoff run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. For a shell smoke check, run `npm run dev` and confirm the home route, header, footer, `/icon.svg` and `/torus.svg` still load.
+Before handoff run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Confirm the header, footer, favicon and reactor illustration load in the browser.

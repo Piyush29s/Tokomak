@@ -6,32 +6,44 @@ Tokomak uses one Next.js App Router application. A single repository and build l
 
 ## Implemented boundaries
 
-| Path                      | Responsibility                                                                                            |
-| ------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `src/app/`                | Root layout, metadata, global styles, icon and homepage. Future route handlers will orchestrate requests. |
-| `src/components/layout/`  | Site header and footer                                                                                    |
-| `src/components/ui/`      | Locally owned shadcn/ui primitives with no feature dependencies                                           |
-| `src/lib/`                | Offline model queries, rate-card enumeration and shared class composition                                 |
-| `src/data/`               | Provider sources, catalogue snapshot, rate metadata, task labels and eligibility policy                   |
-| `src/schemas/`            | Strict Zod validation of pricing, catalogue records, workload submissions and structured intake           |
-| `src/types/`              | Inferred domain types and serializable optimization result contracts                                      |
-| `src/features/optimizer/` | Pure cost, scenario, attribution and report calculations                                                  |
-| `public/`                 | Static assets available to any visitor                                                                    |
-| `tests/`                  | Vitest checks against source modules via the app alias                                                    |
-| `.github/workflows/`      | Automated checks before integration                                                                       |
+| Path                      | Responsibility                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `src/app/`                | Root layout, metadata, global styles, icon and the four page routes                             |
+| `src/components/layout/`  | Site header and footer                                                                          |
+| `src/components/ui/`      | Locally owned shadcn/ui primitives with no feature dependencies                                 |
+| `src/lib/`                | Offline model queries, rate-card enumeration and shared class composition                       |
+| `src/data/`               | Provider sources, catalogue snapshot, rate metadata, task labels and eligibility policy         |
+| `src/schemas/`            | Strict Zod validation of pricing, catalogue records, workload submissions and structured intake |
+| `src/types/`              | Inferred domain types and serializable optimization result contracts                            |
+| `src/features/optimizer/` | Pure cost, scenario, attribution and report calculations                                        |
+| `src/features/workload/`  | Manual cards, draft lifecycle, validation feedback, live summary and results handoff            |
+| `public/`                 | Static assets available to any visitor                                                          |
+| `tests/`                  | Vitest checks against source modules via the app alias                                          |
+| `.github/workflows/`      | Automated checks before integration                                                             |
 
-The initial shell uses Server Components. Add client components only around interactions that require browser state or APIs.
+## Frontend and state
+
+The root layout composes Header, page content and Footer. The header is interactive for mobile disclosure, Escape handling and active section tracking. Home, methodology and privacy render on the server. The landing page derives provider coverage from the same available deployments as the builder. The reactor uses a local WebP with static SVG annotations. The visual system combines global Tailwind tokens and shared component classes with landing and optimizer styles.
+
+The optimizer page mounts the client-side WorkloadBuilder. Each WorkloadCard owns its touched fields. The `useWorkloads` hook owns the collection, collapsed IDs, storage status, validation state and current report. IDs stay stable on edits and change on duplication. Native inputs preserve incomplete strings. Decimal conversion happens before Zod validation, so an empty token count is distinct from zero. Model options come from `getModelsByProvider`. Changing provider clears a conflicting model. Failed submission opens affected cards and focuses the first error.
+
+The first render reserves space for the editor. After hydration, `persistence.ts` reads `tokomak.manual` once on mount and checks the versioned envelope against `manualDraftSchema`. The schema reuses workload fields, model checks, collection limits and unique IDs while allowing missing fields. Only user changes trigger writes. Invalid edits leave the last valid draft intact. Reset removes the key. Storage exceptions leave the editor usable in memory. Only workload fields enter storage.
+
+### Results handoff
+
+`validateDrafts` passes all rows through `submissionSchema`. WorkloadSummary calls `calculateBaseline` for each validated row and sums monthly usage and spend. The calculate action calls `generateOptimizationReport` once per successful submission. The client holds the full typed `OptimizationReport` in `useWorkloads().report`. Any subsequent edit invalidates the report. Collapsing a card leaves it intact.
+
+Phase 5 can consume the same `report` prop as ResultSummary. Use `baseline.totalUsd`, `recommended.totalUsd` and `technicalSavings.annualUsd` for the current view. The fictional commercial scenario is separate in `meterline`, `optimizedMonthlyUsd` and `savings`. Preserve `review` warnings. Neither the draft nor the browser URL contains a report.
 
 ## Planned boundaries
 
 Create each directory with its first implementation. Keep feature-specific types, components and validation close to their owner.
 
-| Future path              | Responsibility                                                                |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| `src/features/workload/` | Manual entry, editing and review of multiple workloads                        |
-| `src/features/intake/`   | Extract candidate workload inputs from text through a server-side LLM adapter |
-| `src/features/reports/`  | Persist, retrieve and present results, including public sharing and previews  |
-| `src/features/leads/`    | Capture contact details and coordinate email delivery                         |
+| Future path             | Responsibility                                                                |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `src/features/intake/`  | Extract candidate workload inputs from text through a server-side LLM adapter |
+| `src/features/reports/` | Persist, retrieve and present results, including public sharing and previews  |
+| `src/features/leads/`   | Capture contact details and coordinate email delivery                         |
 
 ## Domain and validation
 

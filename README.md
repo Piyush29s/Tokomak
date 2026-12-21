@@ -6,11 +6,22 @@ Tokomak is a tool for developers and teams to understand LLM API spending and ev
 
 ## Current status
 
-Phase 3 adds an offline TypeScript engine for 19 text models from six providers. It validates workloads, estimates baseline spend and compares keeping, replacing or splitting traffic between models. Each plan uses the applicable batch and cache rates. Reports separate technical savings from the fictional Meterline discount. The homepage remains the Phase 1 introduction.
+Phase 4 connects the manual workload builder to the offline TypeScript optimizer. Compare the monthly cost of multiple workloads and see an estimated annual saving. No account, external model call or API key is required.
+
+| Page                                             | Purpose                                                                |
+| ------------------------------------------------ | ---------------------------------------------------------------------- |
+| [Home](http://localhost:3000/)                   | Product overview, catalogue coverage, workflow and FAQ                 |
+| [Optimizer](http://localhost:3000/optimizer)     | Manual workloads, live baseline and savings estimate                   |
+| [Methodology](http://localhost:3000/methodology) | Published rate sources, eligibility, assumptions and calculation order |
+| [Privacy](http://localhost:3000/privacy)         | Current local storage and data handling                                |
+
+Choose a provider, model, task and quality requirement for each workload. Enter monthly requests, average tokens per request and percentages for shared prefixes and delayable work. Add, duplicate, collapse or remove cards as needed. **Calculate Potential Savings** shows the current and optimized monthly costs and estimated annual savings in USD. These estimates exclude the fictional Meterline discount.
+
+The browser saves valid draft fields in local storage under `tokomak.manual`, including incomplete lines. Invalid edits leave the previous saved draft in place. Storage failures show a warning and the editor stays usable. Reset asks for confirmation before clearing the draft. Keep secrets out of workload names. The generated report stays in memory until the inputs change or the page reloads.
 
 Start with [pricing sources](PRICING_SOURCES.md), [model tiers](MODEL_TIERS.md) and the [test guide](TESTS.md). Run `npm test` to validate the snapshot locally without a server or credentials.
 
-Later phases will support manual and natural-language workload input, an interactive dashboard, saved and shareable reports with Open Graph previews, lead capture and transactional email. Rate limits and spending controls will accompany paid API calls.
+Later phases will support an interactive dashboard, natural-language workload input, saved and shareable reports with Open Graph previews, lead capture and transactional email. Rate limits and spending controls will accompany paid API calls.
 
 ## Using the engine
 
@@ -70,14 +81,14 @@ Open [localhost:3000](http://localhost:3000). To preview the production app, sto
 
 ## Environment
 
-Leave the environment unset through Phase 3. [`.env.example`](.env.example) lists future server settings for the app origin, Supabase, Gemini, a daily USD spending limit, Resend and a verified sender. These values are unused and the limit is not enforced yet.
+Leave the environment unset through Phase 4. [`.env.example`](.env.example) lists future server settings for the app origin, Supabase, Gemini, a daily USD spending limit, Resend and a verified sender. These values are unused and the limit is not enforced yet.
 
 When an integration is implemented, copy the template to `.env.local`, fill only the required values and restart the server. In PowerShell use `Copy-Item .env.example .env.local` if that file does not already exist. Keep real credentials out of Git, browser code and variables beginning with `NEXT_PUBLIC_`.
 
 ## Stack and structure
 
 - Next.js App Router and React with strict TypeScript. `@/` resolves to `src/` in the app and Vitest.
-- Tailwind CSS, locally served Geist fonts and shadcn/ui. The adapted Badge lives in the repository alongside the shared class utility. [components.json](components.json) defines the shadcn aliases and style.
+- Tailwind CSS, shadcn/ui and Lucide icons. Next.js serves the Latin subsets of Anton, Inter and JetBrains Mono from local Fontsource packages. [components.json](components.json) defines the shadcn aliases and style.
 - Zod validates the pricing catalogue, manual submissions and structured intake drafts. ESLint, Prettier, Vitest, npm and GitHub Actions support development.
 - Supabase PostgreSQL, an LLM provider, Recharts, Resend and Vercel are planned. None are connected.
 
