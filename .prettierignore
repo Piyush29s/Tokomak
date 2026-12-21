@@ -1,0 +1,9 @@
+node_modules/
+.next/
+coverage/
+dist/
+out/
+build/
+.vercel/
+package-lock.json
+next-env.d.ts

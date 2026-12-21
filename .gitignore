@@ -1,0 +1,32 @@
+# Dependencies and package caches
+node_modules/
+.npm/
+*.tsbuildinfo
+.eslintcache
+
+# Next.js and build output
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+.vercel/
+.turbo/
+
+# Local configuration and keys
+.env*
+!.env.example
+*.pem
+*.key
+
+# Test reports and logs
+coverage/
+.vitest/
+test-results/
+*.log
+
+# Editors and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
