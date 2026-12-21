@@ -1,5 +1,5 @@
 import type { RateCard, Workload } from "@/types/domain";
-import type { TrafficGroup } from "@/types/optimization";
+import type { Decision, TrafficGroup } from "@/types/optimization";
 
 import { charge, charges } from "./money";
 import type { Policy } from "./usage";
@@ -20,11 +20,12 @@ export function pricePool(
   const standard = listCost(w, requests, rate);
   const input = w.averageInputTokens;
   const repeatedTokens = wholeShare(input, w.repeatedPrefixPercent);
-  function skip(reason: string) {
+  function skip(reason: string, decision: Decision = "not-applicable") {
     return {
       standard,
       cost: standard,
       cache: {
+        decision,
         repeatedTokens,
         cachedPrefixTokens: 0,
         ordinaryTokensPerRequest: input,
@@ -38,12 +39,12 @@ export function pricePool(
 
   const rule = card.cache;
   if (!repeatedTokens) return skip("No whole repeated input tokens.");
-  if (rule.status !== "available") return skip(rule.reason);
+  if (rule.status !== "available") return skip(rule.reason, "unsupported");
   const prices = batch ? batch.cache : rule;
   if (typeof prices === "string")
-    return skip(`Combined batch and cache pricing is ${prices}.`);
+    return skip(`Combined batch and cache pricing is ${prices}.`, "unsupported");
   if (rule.minPrefixTokens === null)
-    return skip(`No verified cache minimum. ${rule.eligibility}`);
+    return skip(`No verified cache minimum. ${rule.eligibility}`, "unsupported");
   const block = rule.blockTokens ?? 1;
   const prefix = Math.floor(repeatedTokens / block) * block;
   if (prefix < rule.minPrefixTokens)
@@ -68,13 +69,17 @@ export function pricePool(
       : charge(prefix * writes, rule.storagePerMillionTokenHours),
   );
   if (cost.total >= standard.total)
-    return skip("Cache reads do not offset creation and any storage charges.");
+    return skip(
+      "Cache reads do not offset creation and any storage charges.",
+      "not-selected",
+    );
   const retention =
     ttlMinutes === null ? "before eviction" : `within ${ttlMinutes} minutes`;
   return {
     standard,
     cost,
     cache: {
+      decision: "applied" as const,
       repeatedTokens,
       cachedPrefixTokens: prefix,
       ordinaryTokensPerRequest: input - prefix,

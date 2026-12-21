@@ -1,5 +1,5 @@
 import type { AIModel, Workload } from "@/types/domain";
-import type { TrafficGroup } from "@/types/optimization";
+import type { Decision, TrafficGroup } from "@/types/optimization";
 
 import { pricePool } from "./caching";
 import { describeModel } from "./eligibility";
@@ -35,15 +35,20 @@ export function priceAllocation(
 
   // The unsplit pool can outperform batching when splitting loses prefix reuse.
   const immediate = pool(requests, "immediate");
-  const keep = (reason: string) => ({
+  const keep = (reason: string, decision: Decision) => ({
+    decision,
     list,
     afterBatch: list,
     cost: immediate.cost,
     groups: [immediate.group],
     reason,
   });
-  if (!delayable) return keep("No whole requests in this allocation can wait 24 hours.");
-  if (card.batch.status !== "available") return keep(card.batch.reason);
+  if (!delayable)
+    return keep(
+      "No whole requests in this allocation can wait 24 hours.",
+      "not-applicable",
+    );
+  if (card.batch.status !== "available") return keep(card.batch.reason, "unsupported");
   const pools = [];
   if (requests > delayable) pools.push(pool(requests - delayable, "immediate"));
   pools.push(pool(delayable, "batch"));
@@ -51,8 +56,10 @@ export function priceAllocation(
   if (cost.total >= immediate.cost.total)
     return keep(
       "Batch processing does not reduce the cost of the best synchronous plan.",
+      "not-selected",
     );
   return {
+    decision: "applied" as const,
     list,
     afterBatch: sumCosts(pools.map((p) => p.standard)),
     cost,

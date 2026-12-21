@@ -3,9 +3,10 @@
 import { AlertTriangle, HardDrive, Plus, RotateCcw } from "lucide-react";
 import { useRef } from "react";
 
+import { ResultsDashboard } from "@/features/results/results-dashboard";
 import { limits } from "@/schemas/workload";
 
-import { ResultSummary, WorkloadSummary } from "./summary";
+import { WorkloadSummary } from "./summary";
 import { useWorkloads } from "./use-workloads";
 import { WorkloadCard } from "./workload-card";
 
@@ -23,6 +24,16 @@ export function WorkloadBuilder() {
   const dialog = useRef<HTMLDialogElement>(null);
   const { rows, validation, storage, attempted } = state;
   const full = rows.length >= limits.workloads;
+  if (state.analysis.view === "report") {
+    return (
+      <ResultsDashboard
+        report={state.analysis.report}
+        generatedAt={state.analysis.generatedAt}
+        onEdit={state.editWorkloads}
+        onRecalculate={state.calculate}
+      />
+    );
+  }
   if (!storage)
     return (
       <p className="panel min-h-screen p-6" role="status">
@@ -30,7 +41,14 @@ export function WorkloadBuilder() {
       </p>
     );
   return (
-    <>
+    <div className="builder shell">
+      <p className="eyebrow">LLM Cost Optimizer</p>
+      <h1 id="builder-title" tabIndex={-1}>
+        Workload builder
+      </h1>
+      <p className="builder-intro">
+        Add one workload per model and task. Use your average monthly usage.
+      </p>
       <div className="builder-tools">
         <p
           role="status"
@@ -92,10 +110,10 @@ export function WorkloadBuilder() {
           count={rows.length}
           submission={validation.submission}
           attempted={attempted}
-          failure={state.failure}
+          failure={state.analysis.view === "error" ? state.analysis.message : ""}
         />
       </form>
-      {state.report && <ResultSummary report={state.report} />}
+
       <dialog ref={dialog} aria-labelledby="reset-title" aria-describedby="reset-warning">
         <h2 id="reset-title">Reset workloads?</h2>
         <p id="reset-warning">
@@ -123,6 +141,6 @@ export function WorkloadBuilder() {
           </button>
         </div>
       </dialog>
-    </>
+    </div>
   );
 }

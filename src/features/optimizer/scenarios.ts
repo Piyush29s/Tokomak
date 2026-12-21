@@ -25,6 +25,11 @@ function scenario(strategy: Strategy, allocations: Allocation[]) {
     afterBatch: sumCosts(allocations.map((a) => a.afterBatch)),
     cost: sumCosts(allocations.map((a) => a.cost)),
     reasons: allocations.map((a) => a.reason),
+    batchDecisions: allocations.map(({ groups, decision, reason }) => ({
+      modelId: groups[0].model.modelId,
+      decision,
+      reason,
+    })),
   };
 }
 

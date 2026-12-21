@@ -49,6 +49,24 @@ Lighthouse 12.8.2 mobile against the production build on localhost, 2026-12-21. 
 
 Chrome checks covered all four routes at the five widths above. Automated axe checks on the initial page states at 360 and 1440 pixels reported no violations for the WCAG 2 A, AA and 2.1 AA rule tags. These checks do not establish full accessibility conformance.
 
+## Results dashboard
+
+Run `npm test -- tests/results.test.tsx`. [results.test.tsx](tests/results.test.tsx) renders React markup with the Phase 3 synthetic catalogue. It checks USD, percentage and volume precision, chart scaling, the technical headline, the separate fictional discount, fractional-cent reconciliation, named and unnamed rows, all four classifications, optional content slots, model ranking, retention, unsupported pricing, routing and review. It exercises zero and empty states plus invalidation, calculation failure and recovery.
+
+For browser verification, use the landing CTA, add two different workloads and calculate. Compare all four metrics, the three cost columns and the four technical credits with the same `generateOptimizationReport` input. Focus and hover over chart items, dismiss a tooltip with Escape and expand workload details. Compare the ranked models and source links with the returned arrays. Recalculate unchanged data, edit a request count and verify the previous report disappears before calculating again. Check that the draft survives refresh while results clear. Repeat with zero usage, sub-cent spend, large amounts and a quality floor that requires review.
+
+### Phase 5 local measurements
+
+On 2026-12-21, Chrome checks covered the dashboard at 360, 390, 768, 1024 and 1440 CSS pixels. With workload details expanded, axe reported no violations for the WCAG 2 A, AA and 2.1 AA tags at 360 and 1440 pixels.
+
+Lighthouse 12.8.2 ran on the local production build with mobile settings. Navigation scores measure initial loads. The additional snapshot inspected a calculated two-workload report with details expanded. Snapshots do not measure navigation performance.
+
+| View                         | Performance | Accessibility | Best Practices |
+| ---------------------------- | ----------: | ------------: | -------------: |
+| Home                         |          93 |           100 |            100 |
+| Optimizer entry              |          91 |           100 |            100 |
+| Populated dashboard snapshot |           — |           100 |            100 |
+
 ## Updating the catalogue
 
 Review the official pages linked from [pricing sources](PRICING_SOURCES.md). Update the TypeScript snapshot and both reference documents together. Keep the model links in the first table column and the task columns in schema order. The documentation tests check agreement with local records. They cannot detect a changed external price, expired link, revised alias or a provider-side access restriction. Reverify manually during submission week.

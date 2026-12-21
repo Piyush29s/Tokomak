@@ -41,6 +41,7 @@ function evaluateLine(workload: Workload, policy: Policy) {
     strategy: plan.strategy,
     scenarioMonthlyUsd: evaluation.scenarioMonthlyUsd,
     reviewRequests: evaluation.reviewRequests,
+    batchDecisions: plan.batchDecisions,
     groups: plan.groups,
     eligibility,
     alternatives,

@@ -17,6 +17,7 @@ Tokomak uses one Next.js App Router application. A single repository and build l
 | `src/types/`              | Inferred domain types and serializable optimization result contracts                            |
 | `src/features/optimizer/` | Pure cost, scenario, attribution and report calculations                                        |
 | `src/features/workload/`  | Manual cards, draft lifecycle, validation feedback, live summary and results handoff            |
+| `src/features/results/`   | Report presentation, comparisons, charts, explanations and source links                         |
 | `public/`                 | Static assets available to any visitor                                                          |
 | `tests/`                  | Vitest checks against source modules via the app alias                                          |
 | `.github/workflows/`      | Automated checks before integration                                                             |
@@ -29,11 +30,17 @@ The optimizer page mounts the client-side WorkloadBuilder. Each WorkloadCard own
 
 The first render reserves space for the editor. After hydration, `persistence.ts` reads `tokomak.manual` once on mount and checks the versioned envelope against `manualDraftSchema`. The schema reuses workload fields, model checks, collection limits and unique IDs while allowing missing fields. Only user changes trigger writes. Invalid edits leave the last valid draft intact. Reset removes the key. Storage exceptions leave the editor usable in memory. Only workload fields enter storage.
 
-### Results handoff
+### Results presentation
 
-`validateDrafts` passes all rows through `submissionSchema`. WorkloadSummary calls `calculateBaseline` for each validated row and sums monthly usage and spend. The calculate action calls `generateOptimizationReport` once per successful submission. The client holds the full typed `OptimizationReport` in `useWorkloads().report`. Any subsequent edit invalidates the report. Collapsing a card leaves it intact.
+`validateDrafts` passes all rows through `submissionSchema`. WorkloadSummary calls `calculateBaseline` for each validated row and sums monthly usage and spend. WorkloadBuilder switches between editing and results inside `/optimizer`. Its hook owns the rows throughout. The `Analysis` union distinguishes editor, error and report states. Only the report state carries an `OptimizationReport`. The calculate action runs `generateOptimizationReport` once and records the timestamp outside the deterministic engine. Returning to edit discards the report immediately. An error replaces any previous result while preserving the rows for retry.
 
-Phase 5 can consume the same `report` prop as ResultSummary. Use `baseline.totalUsd`, `recommended.totalUsd` and `technicalSavings.annualUsd` for the current view. The fictional commercial scenario is separate in `meterline`, `optimizedMonthlyUsd` and `savings`. Preserve `review` warnings. Neither the draft nor the browser URL contains a report.
+ResultsDashboard accepts a report, optional timestamp and optional editor callbacks. Its financial overview uses `baseline.totalUsd`, `recommended.totalUsd`, `technicalSavings` and the engine's classification. CommittedCapacity presents the fictional `meterline`, `optimizedMonthlyUsd` and combined `savings` separately. The high and limited states accept future optional content slots. No lead forms are mounted.
+
+The cost chart uses the baseline as its full height and starts at zero. Lever widths use the share of reported monthly technical savings. The HTML and CSS charts scale existing amounts without repricing traffic. Visible values, keyboard-accessible explanations and a table of report amounts support comparison at small sizes and sub-cent precision. Currency, percentage and volume formatting live in `src/lib/format.ts`.
+
+WorkloadResultCard uses stable workload IDs and mounts its details only when expanded. Recommendation and ModelComparison read the selected groups, the hypothetical split and the engine's ranked alternatives. LeverDetails displays credited steps. The engine now labels cache decisions per service group and batch decisions per model allocation, preserving the reason for skips without parsing explanation text. The decision labels do not affect prices or selection. Sources uses the URLs carried by the report, with catalogue lookups for provider labels and citation titles.
+
+A future public view can render the same dashboard from a validated, sanitized report and omit editor callbacks. Preserve the original catalogue version, presentation labels, assessment evidence and calculation timestamp. Keep workload names and other private fields out of a shared payload unless explicitly approved. Neither local storage nor the URL carries a report today.
 
 ## Planned boundaries
 

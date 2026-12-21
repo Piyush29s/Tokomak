@@ -44,6 +44,7 @@ export type ModelAlternative = ModelSummary & {
   rationale: string;
   tradeOffs: string[];
 };
+export type Decision = "applied" | "not-selected" | "unsupported" | "not-applicable";
 export type TrafficGroup = {
   model: ModelSummary;
   role: "all" | "simple" | "complex";
@@ -51,6 +52,7 @@ export type TrafficGroup = {
   requests: number;
   monthlyCost: CostBreakdown;
   cache: {
+    decision: Decision;
     repeatedTokens: number;
     cachedPrefixTokens: number;
     ordinaryTokensPerRequest: number;
@@ -98,6 +100,7 @@ export type WorkloadOptimizationResult = Totals & {
   strategy: Strategy;
   scenarioMonthlyUsd: Record<Exclude<Strategy, "review">, number | null>;
   reviewRequests: number;
+  batchDecisions: { modelId: ModelId; decision: Decision; reason: string }[];
   groups: TrafficGroup[];
   eligibility: Eligibility[];
   alternatives: ModelAlternative[];

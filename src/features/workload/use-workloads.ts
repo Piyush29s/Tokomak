@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { generateOptimizationReport } from "@/features/optimizer";
-import type { OptimizationReport } from "@/types/optimization";
-
+import { type Analysis, analyze } from "./analysis";
 import type { Draft, Field } from "./drafts";
 import {
   appendDraft,
@@ -15,7 +13,12 @@ import type { StorageStatus } from "./persistence";
 import { restoreDrafts, saveDrafts } from "./persistence";
 
 function focusNext(id: string) {
-  requestAnimationFrame(() => document.getElementById(id)?.focus());
+  requestAnimationFrame(() => {
+    const target = document.getElementById(id);
+    target?.focus();
+    if (id === "result" || id === "builder-title")
+      window.scrollTo({ top: 0, behavior: "instant" });
+  });
 }
 
 function newId() {
@@ -25,9 +28,9 @@ function newId() {
 export function useWorkloads() {
   const [rows, setRows] = useState<Draft[]>([]);
   const [storage, setStorage] = useState<StorageStatus | null>(null);
-  const [report, setReport] = useState<OptimizationReport | null>(null);
+  const [analysis, setAnalysis] = useState<Analysis>({ view: "editor" });
   const [attempted, setAttempted] = useState(false);
-  const [failure, setFailure] = useState("");
+
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const validation = useMemo(() => validateDrafts(rows), [rows]);
 
@@ -41,8 +44,7 @@ export function useWorkloads() {
   }, []);
 
   function change(next: Draft[], clear = false) {
-    setReport(null);
-    setFailure("");
+    setAnalysis(analyze());
     setRows(next);
     setStorage(saveDrafts(clear ? [] : next));
   }
@@ -84,22 +86,20 @@ export function useWorkloads() {
       );
       return;
     }
-    try {
-      setReport(generateOptimizationReport(validation.submission));
-      setFailure("");
-      focusNext("result");
-    } catch {
-      setFailure(
-        "The estimate could not be calculated. Check your model and usage values, then try again.",
-      );
-      focusNext("calculation-error");
-    }
+    const next = analyze(validation.submission);
+    setAnalysis(next);
+    focusNext(next.view === "report" ? "result" : "calculation-error");
+  }
+  function editWorkloads() {
+    setAnalysis(analyze());
+    setAttempted(false);
+    focusNext("builder-title");
   }
   return {
     rows,
     storage,
-    report,
-    failure,
+    analysis,
+    editWorkloads,
     attempted,
     collapsed,
     validation,

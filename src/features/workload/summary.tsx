@@ -1,14 +1,10 @@
-import { Activity, ArrowRight, CircleAlert } from "lucide-react";
+import { Activity, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { calculateBaseline } from "@/features/optimizer";
+import { usd, volume } from "@/lib/format";
 import type { WorkloadSubmission } from "@/types/domain";
-import type { OptimizationReport } from "@/types/optimization";
 
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-function cost(amount: number) {
-  return amount > 0 && amount < 0.01 ? "< $0.01" : dollars.format(amount);
-}
 export function summarize(submission: WorkloadSubmission) {
   let requests = 0,
     input = 0n,
@@ -61,20 +57,20 @@ export function WorkloadSummary({
           </div>
           <div>
             <dt>Monthly requests</dt>
-            <dd>{stats?.requests.toLocaleString("en-US") ?? "—"}</dd>
+            <dd>{stats ? volume(stats.requests) : "—"}</dd>
           </div>
           <div>
             <dt>Input tokens / mo</dt>
-            <dd>{stats?.input.toLocaleString("en-US") ?? "—"}</dd>
+            <dd>{stats ? volume(stats.input) : "—"}</dd>
           </div>
           <div>
             <dt>Output tokens / mo</dt>
-            <dd>{stats?.output.toLocaleString("en-US") ?? "—"}</dd>
+            <dd>{stats ? volume(stats.output) : "—"}</dd>
           </div>
         </dl>
         <div className="estimate" aria-live="polite">
           <div className="technical">Estimated monthly spend</div>
-          <strong>{stats ? cost(stats.monthly) : "—"}</strong>
+          <strong>{stats ? usd(stats.monthly) : "—"}</strong>
           <p className={attempted && issue ? "warning" : "hint"}>
             {issue || "USD at standard rates before optimizations."}
           </p>
@@ -92,46 +88,5 @@ export function WorkloadSummary({
         How estimates work <ArrowRight size={15} />
       </Link>
     </aside>
-  );
-}
-
-export function ResultSummary({ report }: { report: OptimizationReport }) {
-  const needsReview = report.results.some((row) => row.strategy === "review");
-  return (
-    <section
-      id="result"
-      tabIndex={-1}
-      className="panel result"
-      aria-labelledby="estimate-title"
-    >
-      <p className="eyebrow">Calculation complete</p>
-      <h2 id="estimate-title">Savings estimate</h2>
-      <dl>
-        <div>
-          <dt>Current monthly spend</dt>
-          <dd>{cost(report.baseline.totalUsd)}</dd>
-        </div>
-        <div>
-          <dt>Optimized monthly spend</dt>
-          <dd>{cost(report.recommended.totalUsd)}</dd>
-        </div>
-        <div>
-          <dt>Estimated annual savings</dt>
-          <dd>{cost(report.technicalSavings.annualUsd)}</dd>
-        </div>
-      </dl>
-      <p>
-        Technical estimates in USD. Excludes the fictional{" "}
-        {report.meterline.discountPercent}% Meterline committed-capacity discount. Actual
-        savings may vary.
-      </p>
-      {needsReview && (
-        <p className="notice">
-          <CircleAlert size={18} />
-          Some workloads have no qualifying model within budget. Their baseline spend is
-          unchanged.
-        </p>
-      )}
-    </section>
   );
 }

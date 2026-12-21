@@ -75,8 +75,7 @@
     transition: transform 0.16s;
   }
   .card-fields,
-  .counts,
-  .result dl {
+  .counts {
     display: grid;
     gap: 18px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -140,7 +139,6 @@
   }
   .field input[inputmode],
   .summary dd,
-  .result dd,
   .estimate strong {
     font-family: var(--technical);
     font-variant-numeric: tabular-nums;
@@ -197,8 +195,7 @@
     padding-right: 14px;
     font-size: 0.71rem;
   }
-  .counts,
-  .result dl {
+  .counts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .percent + .percent {
@@ -298,8 +295,7 @@
   .summary dd {
     margin-left: auto;
   }
-  .estimate strong,
-  .result dd {
+  .estimate strong {
     display: block;
     font-size: clamp(1.3rem, 2.25vw, 2rem);
     font-weight: 600;
@@ -325,27 +321,6 @@
     font-size: 0.85rem;
     margin-top: 8px;
     color: #c5c5d0;
-  }
-  .result {
-    margin-top: 28px;
-    padding: clamp(20px, 3vw, 40px);
-    animation: reveal 0.16s ease-out;
-  }
-  .result h2 {
-    font-size: 2.2rem;
-  }
-  .result dl {
-    margin: 26px 0;
-  }
-  .result dd {
-    margin-top: 6px;
-  }
-  .result dl div:last-child dd {
-    color: var(--success);
-  }
-  .result p:not(.eyebrow) {
-    font-size: 0.9rem;
-    margin-top: 12px;
   }
   .builder dialog {
     margin: auto;
@@ -411,8 +386,7 @@
       gap: 7px;
     }
     .counts,
-    .card-fields,
-    .result dl {
+    .card-fields {
       grid-template-columns: minmax(0, 1fr);
       gap: 16px;
     }
@@ -433,7 +407,6 @@
     .slider {
       gap: 15px;
     }
-    .result dd,
     .estimate strong {
       font-size: 1.5rem;
     }
