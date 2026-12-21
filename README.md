@@ -6,7 +6,9 @@ Tokomak is a tool for developers and teams to understand LLM API spending and ev
 
 ## Current status
 
-Phase 1 provides a responsive introduction, shared layout, design tokens, local tooling, a utility test and a GitHub Actions workflow. The homepage is static. No credentials or services are required.
+Phase 2 adds a versioned, offline catalogue of 19 text models from six providers, task-specific quality ratings, strict workload and AI draft schemas, and typed contracts for future results. The homepage remains the Phase 1 introduction. No optimizer, workload UI, API calls or persistence have been added.
+
+Start with [pricing sources](PRICING_SOURCES.md), [model tiers](MODEL_TIERS.md) and the [test guide](TESTS.md). Run `npm test` to validate the snapshot locally without a server or credentials.
 
 Later phases will support manual and natural-language workload input, deterministic comparisons of models, prompt caching, batching, routing and committed capacity, an interactive dashboard, saved and shareable reports with Open Graph previews, lead capture and transactional email. Rate limits and spending controls will accompany paid API calls.
 
@@ -39,7 +41,7 @@ Open [localhost:3000](http://localhost:3000). To preview the production app, sto
 
 ## Environment
 
-Leave the environment unset for Phase 1. [`.env.example`](.env.example) lists future server settings for the app origin, Supabase, Gemini, a daily USD spending limit, Resend and a verified sender. These values are unused and the limit is not enforced yet.
+Leave the environment unset through Phase 2. [`.env.example`](.env.example) lists future server settings for the app origin, Supabase, Gemini, a daily USD spending limit, Resend and a verified sender. These values are unused and the limit is not enforced yet.
 
 When an integration is implemented, copy the template to `.env.local`, fill only the required values and restart the server. In PowerShell use `Copy-Item .env.example .env.local` if that file does not already exist. Keep real credentials out of Git, browser code and variables beginning with `NEXT_PUBLIC_`.
 
@@ -47,11 +49,11 @@ When an integration is implemented, copy the template to `.env.local`, fill only
 
 - Next.js App Router and React with strict TypeScript. `@/` resolves to `src/` in the app and Vitest.
 - Tailwind CSS, locally served Geist fonts and shadcn/ui. The adapted Badge lives in the repository alongside the shared class utility. [components.json](components.json) defines the shadcn aliases and style.
-- Zod is installed for future boundary validation. ESLint, Prettier, Vitest, npm and GitHub Actions support development.
+- Zod validates the pricing catalogue, manual submissions and structured intake drafts. ESLint, Prettier, Vitest, npm and GitHub Actions support development.
 - Supabase PostgreSQL, an LLM provider, Recharts, Resend and Vercel are planned. None are connected.
 
 The application is a modular monolith. `src/app/` owns routing and page composition, `src/components/` holds shared layout and UI, `src/lib/` holds reusable utilities, `public/` serves static assets and `tests/` contains automated checks. [ARCHITECTURE.md](ARCHITECTURE.md) maps future feature directories and their boundaries.
 
 ## Assignment records
 
-Maintain [BUILD_LOG.md](BUILD_LOG.md) with actual hours and personal reflections. Follow [AGENTS.md](AGENTS.md) for repository conventions. Before submission, confirm any additional required filenames and formats against the assignment brief. Add those files with real implementation evidence when available. No other submission filenames were specified for Phase 1.
+Maintain [BUILD_LOG.md](BUILD_LOG.md) with actual hours and personal reflections. Follow [AGENTS.md](AGENTS.md) for repository conventions. Recheck the catalogue against the official sources during submission week. Confirm any additional required filenames and formats against the assignment brief.
