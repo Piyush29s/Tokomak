@@ -3,6 +3,7 @@
 import { AlertTriangle, HardDrive, Plus, RotateCcw } from "lucide-react";
 import { useRef } from "react";
 
+import { IntakePanel } from "@/features/intake/intake-panel";
 import { ResultsDashboard } from "@/features/results/results-dashboard";
 import { limits } from "@/schemas/workload";
 
@@ -49,98 +50,106 @@ export function WorkloadBuilder() {
       <p className="builder-intro">
         Add one workload per model and task. Use your average monthly usage.
       </p>
-      <div className="builder-tools">
-        <p
-          role="status"
-          className={storage === "empty" || storage === "saved" ? "" : "warning"}
+      <IntakePanel current={rows} onAccept={state.accept}>
+        <div className="builder-tools">
+          <p
+            role="status"
+            className={storage === "empty" || storage === "saved" ? "" : "warning"}
+          >
+            <HardDrive size={16} />
+            {messages[storage]}
+          </p>
+          <button type="button" onClick={() => dialog.current?.showModal()}>
+            <RotateCcw size={15} /> Reset
+          </button>
+        </div>
+        <form
+          noValidate
+          className="builder-grid"
+          onSubmit={(event) => {
+            event.preventDefault();
+            state.calculate();
+          }}
         >
-          <HardDrive size={16} />
-          {messages[storage]}
-        </p>
-        <button type="button" onClick={() => dialog.current?.showModal()}>
-          <RotateCcw size={15} /> Reset
-        </button>
-      </div>
-      <form
-        noValidate
-        className="builder-grid"
-        onSubmit={(event) => {
-          event.preventDefault();
-          state.calculate();
-        }}
-      >
-        <div className="workloads">
-          {rows.map((row, index) => (
-            <WorkloadCard
-              key={row.id}
-              row={row}
-              number={index + 1}
-              errors={validation.errors.get(row.id)}
-              attempted={attempted}
-              collapsed={state.collapsed.has(row.id)}
-              atLimit={full}
-              onEdit={(key, value) => state.edit(row.id, key, value)}
-              onRemove={() => state.remove(row.id)}
-              onToggle={() => state.toggle(row.id)}
-              onCopy={() => state.add(row)}
-            />
-          ))}
-          {!rows.length && (
-            <p className="panel p-6" role="status">
-              No workloads configured. Add a workload to start estimating.
-            </p>
-          )}
-          {attempted && validation.message && rows.length > 0 && (
-            <p className="notice" role="alert">
-              {validation.message}
-            </p>
-          )}
-          <button
-            id="add-workload"
-            className="button add"
-            type="button"
-            disabled={full}
-            onClick={() => state.add()}
-          >
-            <Plus size={18} />
-            {full ? `Limit of ${limits.workloads} workloads reached` : "Add workload"}
-          </button>
-        </div>
-        <WorkloadSummary
-          count={rows.length}
-          submission={validation.submission}
-          attempted={attempted}
-          failure={state.analysis.view === "error" ? state.analysis.message : ""}
-        />
-      </form>
+          <div className="workloads">
+            {rows.map((row, index) => (
+              <WorkloadCard
+                key={row.id}
+                row={row}
+                origin={state.origins.get(row.id)}
+                confirmed
+                number={index + 1}
+                errors={validation.errors.get(row.id)}
+                attempted={attempted}
+                collapsed={state.collapsed.has(row.id)}
+                atLimit={full}
+                onEdit={(key, value) => state.edit(row.id, key, value)}
+                onRemove={() => state.remove(row.id)}
+                onToggle={() => state.toggle(row.id)}
+                onCopy={() => state.add(row)}
+              />
+            ))}
+            {!rows.length && (
+              <p className="panel p-6" role="status">
+                No workloads configured. Add a workload to start estimating.
+              </p>
+            )}
+            {attempted && validation.message && rows.length > 0 && (
+              <p className="notice" role="alert">
+                {validation.message}
+              </p>
+            )}
+            <button
+              id="add-workload"
+              className="button add"
+              type="button"
+              disabled={full}
+              onClick={() => state.add()}
+            >
+              <Plus size={18} />
+              {full ? `Limit of ${limits.workloads} workloads reached` : "Add workload"}
+            </button>
+          </div>
+          <WorkloadSummary
+            count={rows.length}
+            submission={validation.submission}
+            attempted={attempted}
+            failure={state.analysis.view === "error" ? state.analysis.message : ""}
+          />
+        </form>
 
-      <dialog ref={dialog} aria-labelledby="reset-title" aria-describedby="reset-warning">
-        <h2 id="reset-title">Reset workloads?</h2>
-        <p id="reset-warning">
-          <AlertTriangle size={20} />
-          This clears all workloads, the saved draft in this browser and the current
-          estimate.
-        </p>
-        <div className="actions">
-          <button
-            type="button"
-            className="button"
-            onClick={() => dialog.current?.close()}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="button primary"
-            onClick={() => {
-              dialog.current?.close();
-              state.reset();
-            }}
-          >
-            Reset all
-          </button>
-        </div>
-      </dialog>
+        <dialog
+          ref={dialog}
+          aria-labelledby="reset-title"
+          aria-describedby="reset-warning"
+        >
+          <h2 id="reset-title">Reset workloads?</h2>
+          <p id="reset-warning">
+            <AlertTriangle size={20} />
+            This clears all workloads, the saved draft in this browser and the current
+            estimate.
+          </p>
+          <div className="actions">
+            <button
+              type="button"
+              className="button"
+              onClick={() => dialog.current?.close()}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => {
+                dialog.current?.close();
+                state.reset();
+              }}
+            >
+              Reset all
+            </button>
+          </div>
+        </dialog>
+      </IntakePanel>
     </div>
   );
 }

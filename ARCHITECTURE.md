@@ -2,7 +2,7 @@
 
 ## A modular monolith
 
-Tokomak uses one Next.js App Router application. A single repository and build let the UI and future route handlers share validated types and release together. This avoids maintaining a second API service and duplicating contracts while the workload format is still evolving. A separate service would only be worth considering if a module needs independent scaling or deployment.
+Tokomak uses one Next.js App Router application. A single repository and build let the UI and route handlers share validated types and release together. This avoids maintaining a second API service and duplicating contracts while the workload format is still evolving. A separate service would only be worth considering if a module needs independent scaling or deployment.
 
 ## Implemented boundaries
 
@@ -17,6 +17,7 @@ Tokomak uses one Next.js App Router application. A single repository and build l
 | `src/types/`              | Inferred domain types and serializable optimization result contracts                            |
 | `src/features/optimizer/` | Pure cost, scenario, attribution and report calculations                                        |
 | `src/features/workload/`  | Manual cards, draft lifecycle, validation feedback, live summary and results handoff            |
+| `src/features/intake/`    | Description and review UI, extraction contracts, Gemini adapter and spending guard              |
 | `src/features/results/`   | Report presentation, comparisons, charts, explanations and source links                         |
 | `public/`                 | Static assets available to any visitor                                                          |
 | `tests/`                  | Vitest checks against source modules via the app alias                                          |
@@ -42,15 +43,30 @@ WorkloadResultCard uses stable workload IDs and mounts its details only when exp
 
 A future public view can render the same dashboard from a validated, sanitized report and omit editor callbacks. Preserve the original catalogue version, presentation labels, assessment evidence and calculation timestamp. Keep workload names and other private fields out of a shared payload unless explicitly approved. Neither local storage nor the URL carries a report today.
 
+### AI intake boundary
+
+IntakePanel owns the description, pending controller, status and response. Switching back to manual input cancels pending work and ignores late responses. ExtractionReview keeps edits isolated from the live summary, storage and optimizer. It reuses WorkloadCard, draft changes and submission validation. An existing configuration requires a choice to append or replace. The choice expires on a manual edit. Confirmation hands complete incoming rows to `useWorkloads.accept`, which enforces unique IDs and the combined limit, saves through the existing change path and clears stale analysis. Only accepted values enter local storage. In-memory provenance labels track unchanged estimates.
+
+The server-only [POST handler](src/app/api/intake/route.ts) delegates to [the service](src/features/intake/service.ts). Declared and streamed byte limits, a read timeout, strict UTF-8, JSON and Zod validation precede service checks. The request builder separates catalogue instructions from the JSON user message. Admission counts every serialized UTF-8 byte plus 512 for framing as a conservative input-token estimate. The output limit is sent to Gemini. Neither estimate determines the budget reservation.
+
+After admission the provider gets one abortable request. The adapter reads one completed text output. [Normalization](src/features/intake/normalize.ts) validates the raw shape, checks explicit quotes, converts time periods and resolves literal provider and model aliases. Unknown or conflicting references require review. The existing intake schema validates partial values with provenance, unique IDs, context checks and collection limits. The browser validates the response again. [PROMPTS.md](PROMPTS.md) records the full contract. The endpoint returns drafts or a sanitized error, never a report.
+
+### Spending and rate protection
+
+The [guard](src/features/intake/guard.ts) requires trusted Vercel production metadata, a single valid client IP, explicit operational attestation and dedicated [Upstash Redis REST](https://upstash.com/docs/redis/features/restapi) credentials. No process-local fallback exists. One Lua operation checks the Redis UTC day, increments a 60-second per-IP counter keyed by HMAC, limits it to five attempts and atomically records a random receipt with the new daily total. Shared hash slots keep the keys together. The spend key expires after 48 hours. Unknown replies and connectivity failures block dispatch.
+
+The ledger uses integer microdollars, rounds charges up and admits at most $5 per UTC reservation day. It reserves the entire audited model input and output limits at catalogue text rates, including possible thinking, even when the configured request is smaller. With this snapshot each reservation holds $0.478413. Smaller remaining budgets deny the call. This favors safety over utilization.
+
+After successful validation, consistent usage totals can release the difference once, against the same receipt and day. Missing or contradictory totals, invalid responses and timeouts keep the full reservation. There is no automatic retry. A new attempt must reserve again. A failed settlement cannot trigger a second model call. The design depends on trusted ingress, an intact durable ledger shared across all instances, current rates and exclusive use of the key. Hosted enforcement remains unverified. See the [activation checklist](README.md#environment).
+
 ## Planned boundaries
 
 Create each directory with its first implementation. Keep feature-specific types, components and validation close to their owner.
 
-| Future path             | Responsibility                                                                |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| `src/features/intake/`  | Extract candidate workload inputs from text through a server-side LLM adapter |
-| `src/features/reports/` | Persist, retrieve and present results, including public sharing and previews  |
-| `src/features/leads/`   | Capture contact details and coordinate email delivery                         |
+| Future path             | Responsibility                                                               |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `src/features/reports/` | Persist, retrieve and present results, including public sharing and previews |
+| `src/features/leads/`   | Capture contact details and coordinate email delivery                        |
 
 ## Domain and validation
 
@@ -78,7 +94,7 @@ For a pricing, model, or rating change, refresh the linked evidence, bump the sn
 
 Manual input and LLM extraction should converge on the same validation and review step. Treat extracted values as untrusted suggestions. Surface missing details to the user before calculation. The model has no authority over catalogue prices, numerical results or savings claims.
 
-The [optimizer](src/features/optimizer/index.ts) has no network, clock, database or framework dependency. The same submission, settings, engine revision and catalogue snapshot reproduce the same JSON. Future route handlers will coordinate validation, rate limits, budget checks, provider calls and persistence. Keep server credentials out of browser code and reports.
+The [optimizer](src/features/optimizer/index.ts) has no network, clock, database or framework dependency. The same submission, settings, engine revision and catalogue snapshot reproduce the same JSON. Server credentials stay out of browser code and reports.
 
 ## Cost engine
 

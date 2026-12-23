@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { applyReview } from "@/features/intake/review";
+import type { IntakeLine } from "@/types/domain";
+
 import { type Analysis, analyze } from "./analysis";
 import type { Draft, Field } from "./drafts";
 import {
@@ -30,6 +33,7 @@ export function useWorkloads() {
   const [storage, setStorage] = useState<StorageStatus | null>(null);
   const [analysis, setAnalysis] = useState<Analysis>({ view: "editor" });
   const [attempted, setAttempted] = useState(false);
+  const [origins, setOrigins] = useState(new Map<string, IntakeLine>());
 
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const validation = useMemo(() => validateDrafts(rows), [rows]);
@@ -60,6 +64,11 @@ export function useWorkloads() {
   }
   function remove(id: string) {
     const next = removeDraft(rows, id);
+    if (origins.has(id)) {
+      const kept = new Map(origins);
+      kept.delete(id);
+      setOrigins(kept);
+    }
     const neighbor = next[rows.findIndex((row) => row.id === id)] ?? next.at(-1);
     change(next);
     focusNext(neighbor ? neighbor.id + "-toggle" : "add-workload");
@@ -71,11 +80,25 @@ export function useWorkloads() {
     setCollapsed(next);
   }
   function reset() {
+    setOrigins(new Map());
     setAttempted(false);
     setCollapsed(new Set());
     const id = newId();
     change([createDraft(id)], true);
     focusNext(id + "-name");
+  }
+  function accept(reviewed: Draft[], lines: IntakeLine[], mode: "append" | "replace") {
+    const next = applyReview(rows, reviewed, mode);
+    if (!next) return false;
+    const sources = new Map(mode === "append" ? origins : []);
+    for (const line of lines)
+      if (reviewed.some((row) => row.id === line.id)) sources.set(line.id, line);
+    setOrigins(sources);
+    setAttempted(false);
+    setCollapsed(new Set());
+    change(next);
+    focusNext(reviewed[0].id + "-name");
+    return true;
   }
   function calculate() {
     setAttempted(true);
@@ -97,6 +120,8 @@ export function useWorkloads() {
   }
   return {
     rows,
+    origins,
+    accept,
     storage,
     analysis,
     editWorkloads,

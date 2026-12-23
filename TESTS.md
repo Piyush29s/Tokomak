@@ -67,6 +67,21 @@ Lighthouse 12.8.2 ran on the local production build with mobile settings. Naviga
 | Optimizer entry              |          91 |           100 |            100 |
 | Populated dashboard snapshot |           — |           100 |            100 |
 
+## AI intake
+
+Run `npm test -- tests/intake`. The fixtures need no keys, database or network access.
+
+- [fixtures.ts](tests/intake/fixtures.ts) contains synthetic support chat and weekly classification examples. [extraction.test.ts](tests/intake/extraction.test.ts) covers grounded IDs, explicit counts, k suffixes, daily and weekly conversions, missing percentages, full-share guesses, ambiguous models, mismatches, invalid numerics, task and quality IDs, context and collection limits. Review tests check provenance, unfinished entries, append, replace, ID collisions, manual analysis and invalidation.
+- [service.test.ts](tests/intake/service.test.ts) checks the streamed request boundary, strict configuration, disabled mode, rate and budget denials, ordering, no retries, timeout handling, error sanitization, empty and invalid output, credentials, trusted IP checks and settlement. Mocked fetch exercises the Gemini envelope, thought-token reconciliation and the Redis receipt contract. Production deployments are never contacted.
+
+Local browser check with `npm run dev` and no secrets: open `/optimizer`, use the keyboard to switch modes, insert the example and verify the 503 disabled response. Return to manual entry and confirm the description survives switching back. For a success simulation intercept only `POST /api/intake` in the browser with the normalized fixture in [PROMPTS.md](PROMPTS.md). Use fresh IDs on each success. Check inferred and unresolved fields, submit before completion, resolve the second model, confirm, edit, calculate and compare the baseline against the engine. Check append, replace, removal, cancellation, failure, refresh and manual editing while a review is pending.
+
+Phase 6 local verification used headless Chrome, mocked successes, a simulated outage and the real disabled endpoint. The two-workload review fit 360, 390, 768, 1024 and 1440 CSS pixels. Axe reported no WCAG 2 A/AA or 2.1 A/AA violations in the 390px input, review and invalid-review states. Automated checks cannot establish full accessibility.
+
+The exported Redis scripts were also exercised outside CI against a disposable local fakeredis Lua emulator. From 40 concurrent requests on distinct IP keys with a 5,000,000 microdollar ceiling and 478,413 per hold, ten were admitted and thirty denied. Settlement refunded once. A sixth attempt on one IP was denied. This checks script behavior in emulation only.
+
+Before enabling paid traffic, repeat the script checks against an isolated non-evicting hosted instance using multiple clients and no Gemini calls. Verify the actual trusted IP header cannot be supplied by the caller. Check 60-second expiry, UTC rollover, duplicate settlement, mismatched receipts, concurrent admission near the cap, connection loss, provider timeout and durable recovery across restarts. Confirm the ledger never exceeds its ceiling and uncertain requests retain their holds. Keep both activation flags off until the infrastructure is verified.
+
 ## Updating the catalogue
 
 Review the official pages linked from [pricing sources](PRICING_SOURCES.md). Update the TypeScript snapshot and both reference documents together. Keep the model links in the first table column and the task columns in schema order. The documentation tests check agreement with local records. They cannot detect a changed external price, expired link, revised alias or a provider-side access restriction. Reverify manually during submission week.

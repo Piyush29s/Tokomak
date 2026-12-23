@@ -1,5 +1,13 @@
 # Build log
 
+## 2026-12-23
+
+- **Hours worked** — [Enter your actual hours]
+- **Shipped today** — Added optional Gemini intake, a guarded server endpoint, validated field provenance, review in the workload cards, append and replace choices, and manual fallback. Documented the prompt and protection limits. Checked browser flows with mocked extraction and the disabled local endpoint. Tested reservation scripts in a local Redis emulator. No live Gemini or hosted Redis verification.
+- **Learned** — [Add your own reflection]
+- **Stuck on** — [Record any blockers you encountered]
+- **Tomorrow** — [Add your intended next steps]
+
 ## 2026-12-21
 
 - **Hours worked** — [Enter your actual hours]

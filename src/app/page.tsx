@@ -82,7 +82,7 @@ const questions = [
   ],
   [
     "Does Tokomak store my information?",
-    "Your manual draft stays in this browser when local storage is available. Reset clears it. Calculations run on this device and the report stays in memory.",
+    "Manual drafts stay in this browser when local storage is available. Reset clears them. Calculations run locally. Optional AI extraction sends your description to Tokomak and, when enabled, Google Gemini.",
   ],
   [
     "Is Tokomak free to use?",

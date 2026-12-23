@@ -1,0 +1,181 @@
+@layer components {
+  .mode-switch {
+    display: inline-grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 100%;
+    margin: 24px 0 8px;
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+  }
+  .mode-switch button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    min-height: 48px;
+    padding: 10px 20px;
+    font-weight: 600;
+    color: #b5b5bf;
+  }
+  .mode-switch button:hover {
+    color: white;
+    background: var(--muted);
+  }
+  .mode-switch button[aria-pressed="true"] {
+    color: white;
+    background: linear-gradient(0deg, #36191f, var(--card));
+    box-shadow: inset 0 -3px var(--primary);
+  }
+  .mode-switch button[aria-pressed="true"] svg {
+    color: var(--ring);
+  }
+  .intake-content {
+    margin-top: 22px;
+  }
+  .intake-input {
+    min-width: 0;
+    padding: clamp(18px, 2.5vw, 34px);
+  }
+  .intake-input h2,
+  .intake-review > h2 {
+    font-size: clamp(1.65rem, 3.5vw, 2.25rem);
+    margin-bottom: 10px;
+  }
+  .intake-input > p:not(.notice),
+  .intake-review > p,
+  .intake-review details {
+    font-size: 0.94rem;
+  }
+  .intake-input textarea {
+    width: 100%;
+    margin-top: 22px;
+    display: block;
+    background: #0f0f12;
+    padding: 16px;
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    resize: vertical;
+    min-height: 9rem;
+    line-height: 1.65;
+  }
+  .intake-input textarea::placeholder {
+    color: var(--muted-foreground);
+  }
+  .intake-input textarea:focus {
+    border-color: var(--primary);
+  }
+  .intake-tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 4px 0 16px;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 0.87rem;
+  }
+  .intake-tools span {
+    font: 400 0.8rem var(--technical);
+    color: #b5b5bf;
+  }
+  .intake-input .actions {
+    margin-top: 24px;
+    gap: 12px 24px;
+  }
+  .intake-guide ul {
+    margin-block: 20px;
+    padding-block: 20px;
+    border-block: 1px solid var(--border);
+    display: grid;
+    gap: 18px;
+  }
+  .intake-guide li,
+  .review-help {
+    font-size: 0.9rem;
+    color: #b5b5bf;
+  }
+  .intake-guide strong {
+    display: block;
+    font-weight: 600;
+    color: var(--foreground);
+    margin-bottom: 4px;
+  }
+  .intake-review details {
+    margin: 4px 0 18px;
+    overflow-wrap: anywhere;
+  }
+  .intake-review details p {
+    white-space: pre-wrap;
+    max-width: 80ch;
+  }
+  .intake-review summary {
+    padding: 10px 0;
+    min-height: 44px;
+  }
+  .review-help {
+    margin: 18px 0;
+  }
+  .intake-review fieldset {
+    margin-top: 18px;
+  }
+  .intake-review legend {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .intake-review label:has(input[type="radio"]) {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    font-size: 0.875rem;
+  }
+  .intake-review input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+    flex: none;
+  }
+  .intake-review .summary button + button {
+    margin-top: 10px;
+  }
+  .intake-error {
+    color: var(--destructive);
+    font-size: 0.9rem;
+    margin-top: 16px;
+  }
+  .source-note {
+    font-size: 0.8rem;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+  }
+  .source-note strong {
+    display: inline-block;
+    color: var(--warning);
+    background: #2e1d13;
+    border: 1px solid var(--accent);
+    font: 500 0.7rem/1.5 var(--technical);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    margin-right: 3px;
+  }
+  @media (max-width: 660px) {
+    .mode-switch {
+      width: 100%;
+    }
+    .mode-switch button {
+      flex-direction: column;
+      padding: 10px 8px;
+      font-size: 0.825rem;
+      gap: 5px;
+    }
+    .intake-input .actions {
+      flex-direction: column;
+    }
+    .intake-input .button {
+      width: 100%;
+    }
+  }
+}

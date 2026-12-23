@@ -1,4 +1,5 @@
 import "./optimizer.css";
+import "./intake.css";
 import "./report.css";
 
 import { WorkloadBuilder } from "@/features/workload/workload-builder";

@@ -2,6 +2,7 @@ import { ChevronDown, CircleAlert, Copy, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { qualityLabels, taskLabels } from "@/data/taxonomy";
+import { provenance } from "@/features/intake/review";
 import {
   getAllProviders,
   getModelById,
@@ -10,7 +11,7 @@ import {
   supportsPromptCaching,
 } from "@/lib/catalogue";
 import { getRateCards } from "@/lib/rate-cards";
-import type { QualityRequirement } from "@/types/domain";
+import type { IntakeLine, QualityRequirement } from "@/types/domain";
 
 import type { Draft, Errors, Field } from "./drafts";
 
@@ -74,7 +75,9 @@ type CardProps = {
   atLimit: boolean;
   onEdit: (key: Field, value: string) => void;
   onRemove: () => void;
-  onCopy: () => void;
+  onCopy?: () => void;
+  origin?: IntakeLine;
+  confirmed?: boolean;
   onToggle: () => void;
 };
 
@@ -88,6 +91,8 @@ export function WorkloadCard({
   onEdit,
   onRemove,
   onCopy,
+  origin,
+  confirmed = false,
   onToggle,
 }: CardProps) {
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
@@ -95,6 +100,14 @@ export function WorkloadCard({
   const title = row.name.trim() || "Workload " + number;
   const id = (field: string) => row.id + "-" + field;
   const error = (key: Field) => (attempted || touched[key]) && errors[key];
+  const note = (key: Field) => origin && provenance(origin, row, key, confirmed);
+  function describedBy(key: Field, help?: string) {
+    return (
+      [help, note(key) && id(key) + "-source", error(key) && id(key) + "-error"]
+        .filter(Boolean)
+        .join(" ") || undefined
+    );
+  }
   function props(key: Field, help = false) {
     return {
       id: id(key),
@@ -104,19 +117,26 @@ export function WorkloadCard({
         onEdit(key, e.target.value),
       onBlur: () => setTouched((prev) => ({ ...prev, [key]: true })),
       "aria-invalid": !!error(key),
-      "aria-describedby":
-        [help ? id(key) + "-help" : "", error(key) ? id(key) + "-error" : ""]
-          .filter(Boolean)
-          .join(" ") || undefined,
+      "aria-describedby": describedBy(key, help ? id(key) + "-help" : undefined),
     };
   }
   function feedback(key: Field) {
-    return error(key) ? (
-      <span className="field-error" role="alert" id={id(key) + "-error"}>
-        <CircleAlert size={15} />
-        {errors[key]}
-      </span>
-    ) : null;
+    const source = note(key);
+    return (
+      <>
+        {source && (
+          <p className="source-note" id={id(key) + "-source"}>
+            <strong>{source.label}</strong> {source.reason}
+          </p>
+        )}
+        {error(key) && (
+          <span className="field-error" role="alert" id={id(key) + "-error"}>
+            <CircleAlert size={15} />
+            {errors[key]}
+          </span>
+        )}
+      </>
+    );
   }
   function select(
     key: Field,
@@ -170,16 +190,18 @@ export function WorkloadCard({
             />
           )}
         </button>
-        <button
-          type="button"
-          className="icon-button"
-          title="Duplicate workload"
-          aria-label={"Duplicate workload " + number}
-          disabled={atLimit}
-          onClick={onCopy}
-        >
-          <Copy />
-        </button>
+        {onCopy && (
+          <button
+            type="button"
+            className="icon-button"
+            title="Duplicate workload"
+            aria-label={"Duplicate workload " + number}
+            disabled={atLimit}
+            onClick={onCopy}
+          >
+            <Copy />
+          </button>
+        )}
         <button
           type="button"
           className="icon-button"
@@ -241,11 +263,7 @@ export function WorkloadCard({
                   {...props(key)}
                   inputMode="numeric"
                   placeholder={"e.g. " + sample}
-                  aria-describedby={
-                    error(key)
-                      ? id(key) + "-error token-help-" + row.id
-                      : "token-help-" + row.id
-                  }
+                  aria-describedby={describedBy(key, "token-help-" + row.id)}
                 />
                 {feedback(key)}
               </div>
@@ -265,7 +283,8 @@ export function WorkloadCard({
                 <input
                   type="range"
                   aria-label={label + " slider"}
-                  aria-describedby={id(key) + "-help"}
+                  aria-describedby={describedBy(key, id(key) + "-help")}
+                  aria-valuetext={!row[key] ? "Unset" : undefined}
                   min={0}
                   max={100}
                   step="any"

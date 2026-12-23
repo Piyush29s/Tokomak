@@ -2,7 +2,8 @@ import Link from "next/link";
 
 export const metadata = {
   title: "Privacy",
-  description: "How the manual workload builder handles local drafts and cost estimates.",
+  description:
+    "How Tokomak handles local drafts, optional AI extraction and cost estimates.",
 };
 export default function Privacy() {
   return (
@@ -29,9 +30,24 @@ export default function Privacy() {
         </p>
       </section>
       <section>
+        <h2>Optional AI intake</h2>
+        <p>
+          Extract Workloads sends your description to Tokomak. When enabled and permitted
+          by the usage limits, Tokomak sends the description to Google Gemini for
+          extraction. Leave out secrets, confidential prompts and personal information.
+          Google’s data policies apply to those requests.
+        </p>
+        <p>
+          The application keeps the description and review notes out of local storage.
+          Accepted workload fields become part of your local draft. The protected service
+          uses a keyed digest of your IP address for rate limiting and stores short-lived
+          usage counters and reservations in Redis.
+        </p>
+      </section>
+      <section>
         <h2>Reports and network use</h2>
         <p>
-          Generated results stay in memory and are cleared on refresh. The builder does
+          Generated results stay in memory and are cleared on refresh. Manual editing does
           not submit workload values to a server, model provider or database. Loading the
           site still makes ordinary page and asset requests. The provider links on the
           methodology page take you to external sites with their own policies.

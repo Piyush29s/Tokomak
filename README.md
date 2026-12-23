@@ -6,18 +6,26 @@ Tokomak is a tool for developers and teams to understand LLM API spending and ev
 
 ## Current status
 
-Phase 5 adds an interactive optimization report to the manual workload builder. Compare monthly costs, review recommendations for each workload and inspect the assumptions behind estimated savings. No account, external model call or API key is required.
+Phase 6 adds optional, review-first Gemini workload extraction. Manual configuration, cost calculations and the results dashboard work locally without an account, model call or API key. Paid extraction is disabled by default.
 
 | Page                                             | Purpose                                                                |
 | ------------------------------------------------ | ---------------------------------------------------------------------- |
 | [Home](http://localhost:3000/)                   | Product overview, catalogue coverage, workflow and FAQ                 |
-| [Optimizer](http://localhost:3000/optimizer)     | Manual workloads, live baseline and results dashboard                  |
+| [Optimizer](http://localhost:3000/optimizer)     | Manual and AI-assisted inputs, live baseline and results dashboard     |
 | [Methodology](http://localhost:3000/methodology) | Published rate sources, eligibility, assumptions and calculation order |
 | [Privacy](http://localhost:3000/privacy)         | Current local storage and data handling                                |
 
 Choose a provider, model, task and quality requirement for each workload. Enter monthly requests, average tokens per request and percentages for shared prefixes and delayable work. Add, duplicate, collapse or remove cards as needed. **Calculate Potential Savings** shows the current and optimized monthly costs and estimated annual savings in USD. These estimates exclude the fictional Meterline discount.
 
 The browser saves valid draft fields in local storage under `tokomak.manual`, including incomplete lines. Invalid edits leave the previous saved draft in place. Storage failures show a warning and the editor stays usable. Reset asks for confirmation before clearing the draft. Keep secrets out of workload names.
+
+### AI-assisted intake
+
+Select **AI-Assisted Intake** and describe the workload, request frequency, token averages, model, quality and timing requirements. **Insert example** fills an empty editor. Keep secrets, private prompts and customer data out of the description. **Extract Workloads** submits only that description to the server. A protected deployment forwards it to Gemini.
+
+Review each card, verify inferred values and supply unresolved details. Remove unwanted lines and explicitly choose whether to add to or replace an existing draft. Acceptance returns you to manual editing. Only **Calculate Potential Savings** generates a report. The description, unaccepted review and provenance stay in memory. Accepted workload values use the normal draft store. Refresh discards the review notes.
+
+With the default local setup, extraction returns a disabled-service notice. **Continue manually** keeps your existing workloads and lets you calculate without AI. The description remains available when switching modes in the editor. See [PROMPTS.md](PROMPTS.md) for the exact prompt, structured output and validated examples.
 
 ### Reading a report
 
@@ -28,7 +36,7 @@ The browser saves valid draft fields in local storage under `tokomak.manual`, in
 
 Start with [pricing sources](PRICING_SOURCES.md), [model tiers](MODEL_TIERS.md) and the [test guide](TESTS.md). Run `npm test` to validate the snapshot locally without a server or credentials.
 
-Later phases will support natural-language workload input, saved and shareable reports with Open Graph previews, lead capture and transactional email. Rate limits and spending controls will accompany paid API calls.
+Later phases will support saved and shareable reports with Open Graph previews, lead capture and transactional email.
 
 ## Using the engine
 
@@ -88,16 +96,21 @@ Open [localhost:3000](http://localhost:3000). To preview the production app, sto
 
 ## Environment
 
-Leave the environment unset through Phase 5. [`.env.example`](.env.example) lists future server settings for the app origin, Supabase, Gemini, a daily USD spending limit, Resend and a verified sender. These values are unused and the limit is not enforced yet.
+Leave the environment unset for local use, CI and the production build. Run `npm test -- tests/intake` for the mocked success and failure paths. [`.env.example`](.env.example) lists the server settings and upper limits. Keep real credentials out of Git, browser code and variables beginning with `NEXT_PUBLIC_`. Supabase, email and sharing settings remain reserved.
 
-When an integration is implemented, copy the template to `.env.local`, fill only the required values and restart the server. In PowerShell use `Copy-Item .env.example .env.local` if that file does not already exist. Keep real credentials out of Git, browser code and variables beginning with `NEXT_PUBLIC_`.
+**Paid calls remain blocked until deployment checks are complete.** The production guard has only been tested with mocks and a local Redis emulator. The $5 daily ceiling has not been verified against hosted infrastructure. There is no local paid bypass.
+
+1. Use a dedicated project and [restricted Gemini key](https://ai.google.dev/gemini-api/docs/api-key) in `GEMINI_API_KEY`. Set `GEMINI_MODEL=gemini-3.5-flash-lite`. Only the reviewed model is accepted. Recheck the model limits and rates before enabling. Set an additional [Google project spend cap](https://ai.google.dev/gemini-api/docs/billing#project-spend-caps). Google documents monthly accounting and possible delays or overages.
+2. Set `LLM_DAILY_SPEND_LIMIT_USD` to a positive decimal up to 5. Use one dedicated, durable, non-evicting Redis ledger for all instances, with `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Keep traffic on trusted Vercel production ingress. Never synthesize platform variables locally.
+3. With Gemini disabled, verify the [Vercel IP header](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for) is overwritten by the platform and run the [guard checks](TESTS.md#ai-intake) against isolated infrastructure. Confirm Redis scripting, persistence, no eviction, atomic admission across instances, receipt settlement and failure handling. A lost or reset ledger could permit overspend. Disable paid traffic during any migration or outage.
+4. Only after independent operational verification, attest with `AI_INTAKE_GUARD_VERIFIED=true` and opt in with `AI_INTAKE_ENABLED=true`. Both default to false. Lower the optional `LLM_MAX_*` and `LLM_REQUEST_TIMEOUT_MS` values if needed. Invalid configuration blocks dispatch. No deployment or live key is included.
 
 ## Stack and structure
 
 - Next.js App Router and React with strict TypeScript. `@/` resolves to `src/` in the app and Vitest.
 - Tailwind CSS, shadcn/ui and Lucide icons. Next.js serves the Latin subsets of Anton, Inter and JetBrains Mono from local Fontsource packages. [components.json](components.json) defines the shadcn aliases and style.
 - Zod validates the pricing catalogue, manual submissions and structured intake drafts. ESLint, Prettier, Vitest, npm and GitHub Actions support development.
-- Supabase PostgreSQL, an LLM provider, Recharts, Resend and Vercel are planned. None are connected.
+- Server-only Gemini and Upstash REST adapters use native fetch. Supabase, email and deployment remain pending.
 
 The application is a modular monolith. `src/app/` owns routing and page composition, `src/components/` holds shared layout and UI, `src/lib/` holds reusable utilities, `public/` serves static assets and `tests/` contains automated checks. [ARCHITECTURE.md](ARCHITECTURE.md) maps future feature directories and their boundaries.
 
