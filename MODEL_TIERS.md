@@ -2,6 +2,8 @@
 
 Policy for catalogue **2026-12-21.1**, reviewed **2026-12-21**. These are engineering judgments about suitability for text workloads. A tier is a screening rule. It offers no performance, latency or equivalence guarantee.
 
+**Release review, 2026-12-24.** The documentation tests compare all 114 task ratings and listed evidence links against the local catalogue. Engine invariants exercise all three user requirements. These checks establish consistency. No new benchmark runs or independent workload evaluations were performed.
+
 ## Method
 
 1. Confirm the exact API identity and effective deployment from [pricing sources](PRICING_SOURCES.md). Check model documentation for relevant input, structured output, tool-use and context capabilities.

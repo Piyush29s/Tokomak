@@ -146,6 +146,13 @@ describe("local draft persistence", () => {
     expect(stored.workloads[0]).not.toHaveProperty("secret");
     expect(restoreDrafts()).toEqual({ status: "saved", rows: [complete, partial] });
   });
+  it("preserves a deliberately cleared percentage across reload and still requires confirmation", () => {
+    const row = { ...complete, repeatedPrefixPercent: "", delayable24hPercent: "0" };
+    expect(saveDrafts([row])).toBe("saved");
+    const { rows } = restoreDrafts();
+    expect(rows).toEqual([row]);
+    expect(validateDrafts(rows).submission).toBeUndefined();
+  });
   it("fails safely on corrupt, obsolete, incompatible and duplicate stored rows", () => {
     for (const value of [
       "{",

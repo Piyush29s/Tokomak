@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api";
+import { rateLimit } from "@/lib/security/rate-limit";
 import type { Rpc } from "@/lib/supabase/server";
 import type { OptimizationReport } from "@/types/optimization";
 
@@ -36,4 +37,14 @@ export async function findReport(rpc: Rpc, id: string) {
   if (!parsed.success || parsed.data.id !== id.toLowerCase())
     throw new ApiError("corrupt");
   return parsed.data;
+}
+
+export async function readPublicReport(
+  id: string,
+  request: Pick<Request, "headers">,
+  rpc: Rpc,
+  env: NodeJS.ProcessEnv,
+) {
+  await rateLimit(request, "report_reads", rpc, env);
+  return findReport(rpc, id);
 }

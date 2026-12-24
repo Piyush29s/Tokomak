@@ -38,6 +38,9 @@ async function extract(request: Request, { env, guard, provider }: Services) {
   const config = intakeConfig(env);
   if (description.length > config.LLM_MAX_INPUT_CHARACTERS) throw new IntakeError("size");
   const body = buildRequest(description, config);
+  // The ledger closes admission one minute before UTC midnight. A delayed
+  // receipt must not start a new generation outside that protected interval.
+  const admissionStarted = Date.now();
   let reservation;
   try {
     reservation = await guard(request, env).reserve(
@@ -53,7 +56,8 @@ async function extract(request: Request, { env, guard, provider }: Services) {
     AbortSignal.timeout(config.LLM_REQUEST_TIMEOUT_MS),
   ]);
   const keepHold = () => console.warn("Intake reconciliation incomplete");
-  if (signal.aborted) {
+  const elapsed = Date.now() - admissionStarted;
+  if (signal.aborted || elapsed < 0 || elapsed + config.LLM_REQUEST_TIMEOUT_MS >= 60000) {
     await reservation.release().catch(keepHold);
     throw new IntakeError("timeout");
   }

@@ -8,11 +8,7 @@ import { limits } from "@/schemas/workload";
 import type { IntakeLine } from "@/types/domain";
 
 export function reviewDraft({ id, values }: IntakeLine): Draft {
-  return {
-    ...createDraft(id, values),
-    repeatedPrefixPercent: values.repeatedPrefixPercent?.toString() ?? "",
-    delayable24hPercent: values.delayable24hPercent?.toString() ?? "",
-  };
+  return createDraft(id, values);
 }
 
 export function provenance(line: IntakeLine, row: Draft, key: Field, confirmed: boolean) {

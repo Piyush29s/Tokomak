@@ -12,7 +12,9 @@ const configuration = z.object({
   EMAIL_FROM: z.email().max(254),
 });
 type Submission =
-  { status: "accepted"; providerId: string } | { status: "failed" | "unknown" };
+  | { status: "accepted"; providerId: string }
+  | { status: "failed"; testRestricted?: boolean }
+  | { status: "unknown" };
 export function mailer(env: NodeJS.ProcessEnv) {
   const config = configuration.safeParse(env);
   if (!config.success) return null;
@@ -31,7 +33,11 @@ export function mailer(env: NodeJS.ProcessEnv) {
       if (data?.id && !error) return { status: "accepted", providerId: data.id };
       // Only explicit refusals are safe to retry. A timeout or 5xx may follow acceptance.
       if (error?.statusCode && [400, 401, 403, 422, 429].includes(error.statusCode))
-        return { status: "failed" };
+        return {
+          status: "failed",
+          testRestricted:
+            error.statusCode === 403 && EMAIL_FROM.toLowerCase().endsWith("@resend.dev"),
+        };
     } catch {
       /* No raw provider errors or recipient data in logs. */
     }

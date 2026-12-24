@@ -90,7 +90,7 @@ const questions = [
 
 function StartLink() {
   return (
-    <Link href="/optimizer" className="button primary">
+    <Link href="/optimizer" prefetch={false} className="button primary">
       Optimize My Workload <ArrowRight size={19} />
     </Link>
   );

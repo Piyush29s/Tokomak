@@ -37,7 +37,9 @@ async function dispatch(
     p_status: result.status,
     p_provider_id: result.status === "accepted" ? result.providerId : null,
   });
-  return recorded === true ? result.status : "unknown";
+  if (recorded !== true) return "unknown";
+  if (result.status === "failed" && result.testRestricted) return "test-restricted";
+  return result.status;
 }
 
 export function requestEmail(

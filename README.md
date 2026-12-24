@@ -6,7 +6,7 @@ Tokomak is a tool for developers and teams to understand LLM API spending and ev
 
 ## Current status
 
-Phase 9 connects public snapshot links, dynamic social previews, private contact forms and transactional report email to Supabase PostgreSQL. Manual configuration, deterministic pricing and dashboard calculations work without credentials. The Gemini intake adapter now requires verified PostgreSQL protection on Vercel Production.
+[Phase 10 release audit](RELEASE_AUDIT.md) records local checks, hosted verification gaps and deployment prerequisites. The application connects public snapshot links, dynamic social previews, private contact forms and transactional report email to Supabase PostgreSQL. Manual configuration, deterministic pricing and dashboard calculations work without credentials. The Gemini intake adapter now requires verified PostgreSQL protection on Vercel Production.
 
 | Page                                             | Purpose                                                                |
 | ------------------------------------------------ | ---------------------------------------------------------------------- |
@@ -44,7 +44,7 @@ Everyone can read the complete analysis before choosing to publish. **Share repo
 
 Reports above USD 1,000 in monthly technical savings offer a fictional Meterline interest form. Below USD 50, including zero, a separate checkbox records interest in future price-drop emails. Neither schedules meetings or sends alerts. Only report delivery requests send email. Marketing permission is optional for delivery.
 
-### Phase 9 setup for an existing installation
+### Report email setup for an existing installation
 
 1. Keep the existing PostgreSQL intake settings and rate-limit secret. Review the linked project with `npx supabase db push --remote --dry-run --skip-vault`. Apply [the additional migration](supabase/migrations/20261224000100_report_email.sql) with `npx supabase db push --remote --skip-vault` and check `npx supabase migration list --remote`. The CLI flags here target the linked project. Do this in an isolated test project first.
 2. Configure server-only `APP_URL` as the public HTTPS origin with no path, credentials or query, for example `https://your-project.vercel.app`. Use the actual deployment serving these reports. The local development server permits `http://localhost:3000`. Public previews require anonymously accessible pages and images. Manual use works without these settings.
@@ -52,7 +52,7 @@ Reports above USD 1,000 in monthly technical savings offer a fictional Meterline
 4. In [Resend API Keys](https://resend.com/api-keys), create a [Sending access](https://resend.com/docs/dashboard/api-keys/permissions) key restricted to the verified domain. Set `RESEND_API_KEY` and `EMAIL_FROM` (bare sender, for example `reports@mail.example.com`). Tokomak sets the display name. The [test sender](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) `onboarding@resend.dev` only allows the email address on your Resend account.
 5. Use `.env.local` for local testing with synthetic reports. On Vercel set the three variables in Project Settings → Environment Variables → Production, then redeploy. Never put credentials in client variables. Test with an authorized recipient. Compare the public link and costs in both message parts and check provider events separately from submission acceptance.
 
-A missing sender or key still allows the report and contact to be saved. Open or copy the public link even if sending fails. Only retry a definite refusal or a temporary limit. Ambiguous attempts remain blocked for manual investigation. Verify hosted permissions and configured delivery before launch.
+Without your own domain, leave both email settings empty or use the test sender for an authorized account-only check. A test-domain refusal keeps the saved report accessible. General delivery requires a verified sender. A missing sender or key still allows the report and contact to be saved. Open or copy the public link even if sending fails. Only retry a definite refusal or a temporary limit. Ambiguous attempts remain blocked for manual investigation. Verify hosted permissions and configured delivery before launch.
 
 ## Using the engine
 
@@ -151,10 +151,12 @@ All JSON requests require Content-Type application/json. Success uses `{data}` a
 | GET /api/models         | Public version, providers, available models and pricing                                               | Cached                                 |
 | POST /api/optimize      | `{workloads}` → calculated report, no storage or LLM                                                  | RATE_LIMIT_OPTIMIZE 30 when configured |
 | POST /api/reports       | `{workloads,catalogueVersion,requestId,confirmShare:true}` → UUID, public URL and timestamps/versions | RATE_LIMIT_REPORTS 5                   |
-| GET /api/reports/[id]   | UUID v4 → saved public snapshot, or 404                                                               | Read by ID                             |
+| GET /api/reports/[id]   | UUID v4 → saved public snapshot, or 404                                                               | RATE_LIMIT_REPORT_READS 60             |
 | POST /api/leads         | Contact contract below → stored and duplicate flags                                                   | RATE_LIMIT_LEADS 3                     |
 | POST /api/reports/email | Delivery contact → stored and duplicate flags plus email submission status                            | Shared RATE_LIMIT_LEADS 3              |
 | POST /api/intake        | `{description}` → editable extraction                                                                 | RATE_LIMIT_INTAKE 5                    |
+
+Public pages, JSON reads and preview generation share an IP allowance separate from saves. All three require the rate secret, database and trusted ingress even for read-only access. Use `npm run dev` for local sharing tests. Production builds require Vercel forwarding for these paths. Do not trust a visitor's forwarding header on another host.
 
 Use a fresh UUID v4 requestId per save and reuse it for retries. A 409 means stale pricing or changed content under the same request ID. Refresh and recalculate. Workloads follow the engine example and are limited to 50 lines and a 64 KiB body. Standalone optimization works without database settings. The browser calculates independently during editing.
 
@@ -167,7 +169,7 @@ Leads accept reportId, email, interestType (`report-delivery`, `consultation` or
 - Zod validates the pricing catalogue, manual submissions and structured intake drafts. ESLint, Prettier, Vitest, npm and GitHub Actions support development.
 - The server uses the official Supabase JavaScript SDK for PostgreSQL RPCs and native fetch for Gemini. The server-only Resend SDK submits email. Next.js ImageResponse renders previews with local WOFF fonts.
 
-The application is a modular monolith. `src/app/` owns routing and page composition, `src/components/` holds shared layout and UI, `src/lib/` holds reusable utilities, `public/` serves static assets and `tests/` contains automated checks. [ARCHITECTURE.md](ARCHITECTURE.md) maps future feature directories and their boundaries.
+The application is a modular monolith. `src/app/` owns routing and page composition, `src/components/` holds shared layout and UI, `src/lib/` holds reusable utilities, `public/` serves static assets and `tests/` contains automated checks. [ARCHITECTURE.md](ARCHITECTURE.md) maps feature directories and their boundaries.
 
 ## Assignment records
 

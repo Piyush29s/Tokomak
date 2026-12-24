@@ -4,6 +4,8 @@ Version **2026-12-21.1** · Verified **2026-12-21** · USD per **1,000,000 token
 
 [Catalogue](src/data/catalogue.ts) is the application source of truth. These tables record the published paid text-token tariffs reviewed on the date above. Model names link to official specifications. Each provider's links apply to every row in that section. Availability means publicly listed for the stated API, subject to account, location and quota restrictions. No authenticated calls were made.
 
+**Release review, 2026-12-24.** Compared standard text rates with the linked provider pages across all six providers. No catalogue price was changed. This review did not repeat every cache, batch or account eligibility check. The version and verification date above still identify the original snapshot. Check current access and effective dates before enabling billing.
+
 - **In / Out** are standard input and generated output. Count billable reasoning tokens in output where required. **Read** is cached input. It is a single charge.
 - **Writes** are replacement input rates for the listed lifetimes. **Base** means the ordinary applicable input rate with no separate write premium. The four batch columns mirror these fields. A separate explicit storage charge can still apply.
 - **—** means no published usable rate. **Unknown** excludes an unverified combination. **Blocked** means the provider explicitly excludes stacking. None means a zero price. A repeated prefix is an opportunity, never proof of a hit.

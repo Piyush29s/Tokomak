@@ -20,6 +20,7 @@ export default async function ReportPage({ params }: Props) {
     return <ResultsDashboard report={report} generatedAt={createdAt} />;
   }
   const message = {
+    rate: "Too many report views. Wait a minute, then refresh this page.",
     unavailable: "We couldn’t load the saved report. Try refreshing in a moment.",
     unsupported: "This report uses a version that this viewer cannot display.",
     corrupt: "The saved data could not be validated. We’ve withheld the figures.",

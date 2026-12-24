@@ -7,7 +7,7 @@ import { rateLimit } from "@/lib/security/rate-limit";
 import { database, type Rpc } from "@/lib/supabase/server";
 import { limits, submissionSchema } from "@/schemas/workload";
 
-import { findReport, saveReport } from "./repository";
+import { readPublicReport, saveReport } from "./repository";
 import { createReportSchema } from "./schema";
 import { reportLinkBuilder } from "./url";
 
@@ -46,6 +46,11 @@ export function createReport(
     return { ...record, url: reportUrl(record.id) };
   });
 }
-export function getReport(id: string, rpc: Rpc = database()) {
-  return respond(() => findReport(rpc, z.uuidv4().parse(id)));
+export function getReport(
+  id: string,
+  request: Request,
+  env = process.env,
+  rpc: Rpc = database(env),
+) {
+  return respond(() => readPublicReport(z.uuidv4().parse(id), request, rpc, env));
 }

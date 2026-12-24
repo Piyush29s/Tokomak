@@ -18,8 +18,9 @@ export function createDraft(id: string, data?: Partial<Workload>): Draft {
     monthlyRequests: data?.monthlyRequests?.toString() ?? "",
     averageInputTokens: data?.averageInputTokens?.toString() ?? "",
     averageOutputTokens: data?.averageOutputTokens?.toString() ?? "",
-    repeatedPrefixPercent: String(data?.repeatedPrefixPercent ?? 0),
-    delayable24hPercent: String(data?.delayable24hPercent ?? 0),
+    // Default only new manual rows. Missing fields on restored or extracted rows stay blank.
+    repeatedPrefixPercent: data ? (data.repeatedPrefixPercent?.toString() ?? "") : "0",
+    delayable24hPercent: data ? (data.delayable24hPercent?.toString() ?? "") : "0",
   };
 }
 

@@ -13,7 +13,7 @@ export const reportMetadata = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   schemaVersion: z.literal(1),
   catalogueVersion: z.string().min(1),
-  methodologyVersion: z.string().min(1),
+  methodologyVersion: z.string().regex(/^[a-zA-Z0-9._-]{1,64}$/),
 });
 export const publishedReport = reportMetadata
   .extend({ url: z.url({ protocol: /^https?$/ }) })

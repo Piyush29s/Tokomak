@@ -117,9 +117,10 @@ function normalizeLine(raw: RawLine, text: string): IntakeLine {
     }
     const { value, basis, note } = field;
     if (
-      basis === "inferred" &&
       (key === "repeatedPrefixPercent" || key === "delayable24hPercent") &&
-      value === 100
+      value === 100 &&
+      (basis === "inferred" ||
+        !/(?<![\p{L}\d.,-])100(?:\.0+)?\s*(?:%|percent\b)/iu.test(text))
     ) {
       metadata[key] = {
         status: "unresolved",

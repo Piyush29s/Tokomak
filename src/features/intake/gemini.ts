@@ -1,3 +1,5 @@
+import "server-only";
+
 import { z } from "zod";
 
 import type { Config } from "./config";
@@ -5,6 +7,9 @@ import { IntakeError } from "./contract";
 import { responseSchema, systemPrompt } from "./prompt";
 
 const usageSchema = z.object({
+  // Text-only requests never authorize tools. Unexpected categories keep the full hold.
+  total_tool_use_tokens: z.literal(0).optional(),
+  grounding_tool_count: z.array(z.unknown()).max(0).optional(),
   total_tokens: z.int().positive(),
   total_input_tokens: z.int().positive(),
   total_output_tokens: z.int().positive(),

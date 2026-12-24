@@ -72,6 +72,7 @@ export function Header() {
         <Link
           className="button primary nav-action"
           href="/optimizer"
+          prefetch={false}
           aria-current={path === "/optimizer" ? "page" : undefined}
         >
           Optimize <ArrowUpRight size={18} />

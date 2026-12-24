@@ -11,7 +11,9 @@ export function Footer() {
           <p>LLM cost analysis for developers and teams.</p>
         </div>
         <nav aria-label="Footer">
-          <Link href="/optimizer">Optimizer</Link>
+          <Link href="/optimizer" prefetch={false}>
+            Optimizer
+          </Link>
           <Link href="/#how-it-works">How It Works</Link>
           <Link href="/methodology">Methodology</Link>
           <Link href="/privacy">Privacy</Link>

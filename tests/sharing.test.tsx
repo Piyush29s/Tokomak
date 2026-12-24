@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { generateOptimizationReport } from "@/features/optimizer";
-import { readSnapshot, socialMetadata } from "@/features/reports/public";
+import { readSnapshot as readPublic, socialMetadata } from "@/features/reports/public";
 import { publicationSession } from "@/features/reports/publication";
 import { InteractiveReport } from "@/features/reports/save-report";
 import { reportUrl } from "@/features/reports/url";
@@ -20,6 +20,15 @@ const env: NodeJS.ProcessEnv = {
   APP_URL: "https://tokomak.example",
 };
 const id = "06d83a33-149a-466b-ae62-a7e86c673d1b";
+const viewer = { headers: new Headers() };
+const local: NodeJS.ProcessEnv = {
+  NODE_ENV: "development",
+  RATE_LIMIT_HASH_SECRET: "x".repeat(32),
+};
+const readSnapshot = (id: string, lookup: () => Promise<unknown>) =>
+  readPublic(id, viewer, local, async (name) =>
+    name === "tokomak_limit" ? 0 : lookup(),
+  );
 const url = env.APP_URL + "/report/" + id;
 const report = generateOptimizationReport({
   workloads: [{ ...sample, id: "line-1", name: "secret@example.org" }],
@@ -105,6 +114,15 @@ describe("publication", () => {
       "unsupported",
     );
     expect((await readSnapshot(id, async () => metadata)).status).toBe("corrupt");
+    expect(
+      (
+        await readSnapshot(id, async () => ({
+          ...metadata,
+          methodologyVersion: "user@example.org",
+          report,
+        }))
+      ).status,
+    ).toBe("corrupt");
     const contaminated = { ...report, warnings: ["someone@example.org"] };
     expect(
       (await readSnapshot(id, async () => ({ ...metadata, report: contaminated })))
@@ -148,4 +166,12 @@ describe("publication", () => {
       expect(output).not.toMatch(/checked=""|report-url/);
     },
   );
+});
+it("withholds shared pages and previews when read quotas are exhausted", async () => {
+  const rpc = vi.fn(async () => 18);
+  expect(await readPublic(id, viewer, local, rpc)).toEqual({
+    status: "rate",
+    retryAfter: 18,
+  });
+  expect(rpc).toHaveBeenCalledTimes(1);
 });

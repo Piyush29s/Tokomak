@@ -53,6 +53,25 @@ afterEach(() => {
 });
 
 describe("bounded, fail-closed intake", () => {
+  it("reserves the full published context and output cap rounded up to a microdollar", () => {
+    expect(intakeConfig(env).worstMicros).toBe(478413);
+    expect(intakeConfig(env).cost(1, 1)).toBe(3);
+  });
+  it("releases a stale receipt before dispatch, preserving the UTC rollover buffer", async () => {
+    const app = setup();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
+    try {
+      app.reserve.mockImplementationOnce(async () => {
+        clock.mockReturnValue(41000);
+        return { settle: app.settle, uncertain: app.uncertain, release: app.release };
+      });
+      await failure(await handleIntake(request(), app), "timeout");
+      expect(app.provider).not.toHaveBeenCalled();
+      expect(app.release).toHaveBeenCalledOnce();
+    } finally {
+      clock.mockRestore();
+    }
+  });
   it("releases only when cancellation is known before dispatch", async () => {
     const controller = new AbortController();
     const req = new Request(request(), { signal: controller.signal });
@@ -282,6 +301,37 @@ describe("Gemini and PostgreSQL wire contracts with mocked fetch", () => {
       p_actual: intakeConfig(env).cost(100, 30),
     });
   });
+  it.each([{ total_tool_use_tokens: 5 }, { grounding_tool_count: [{ count: 1 }] }])(
+    "keeps the hold when tool charges are unexpected %j",
+    async (extra) => {
+      const app = setup();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          Response.json({
+            status: "completed",
+            steps: [
+              {
+                type: "model_output",
+                content: [
+                  { type: "text", text: JSON.stringify({ workloads: [support] }) },
+                ],
+              },
+            ],
+            usage: {
+              total_input_tokens: 100,
+              total_output_tokens: 20,
+              total_tokens: 120,
+              ...extra,
+            },
+          }),
+        ),
+      );
+      expect((await handleIntake(request(), { ...app, provider: gemini })).ok).toBe(true);
+      expect(app.settle).not.toHaveBeenCalled();
+      expect(app.uncertain).toHaveBeenCalledOnce();
+    },
+  );
   it("does not refund when usage totals contradict the breakdown", async () => {
     const app = setup();
     vi.stubGlobal(

@@ -29,6 +29,7 @@ export const leadSchema = fields
 export const mailStatus = z.enum([
   "accepted",
   "failed",
+  "test-restricted",
   "unknown",
   "pending",
   "limited",

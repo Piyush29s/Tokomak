@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { cache } from "react";
 import { z } from "zod";
 
@@ -8,15 +9,25 @@ import { ApiError } from "@/lib/api";
 import { usd } from "@/lib/format";
 import { database, type Rpc } from "@/lib/supabase/server";
 
-import { findReport } from "./repository";
+import { readPublicReport } from "./repository";
 import type { SavedSnapshot } from "./snapshot";
 import { reportUrl } from "./url";
 
-export async function readSnapshot(id: string, rpc: Rpc = database()) {
+export async function readSnapshot(
+  id: string,
+  request: Pick<Request, "headers">,
+  env = process.env,
+  rpc: Rpc = database(env),
+) {
   if (!z.uuidv4().safeParse(id).success) return { status: "missing" } as const;
   try {
-    return { status: "ready", snapshot: await findReport(rpc, id) } as const;
+    return {
+      status: "ready",
+      snapshot: await readPublicReport(id, request, rpc, env),
+    } as const;
   } catch (e) {
+    if (e instanceof ApiError && e.code === "rate")
+      return { status: "rate", retryAfter: e.retryAfter } as const;
     if (
       e instanceof ApiError &&
       (e.code === "missing" || e.code === "unsupported" || e.code === "corrupt")
@@ -27,7 +38,9 @@ export async function readSnapshot(id: string, rpc: Rpc = database()) {
 }
 
 // One read for page and metadata within this render. No cross-request cache.
-export const loadSnapshot = cache((id: string) => readSnapshot(id));
+export const loadSnapshot = cache(async (id: string) =>
+  readSnapshot(id, { headers: await headers() }),
+);
 
 export function socialMetadata(snapshot?: SavedSnapshot, env = process.env): Metadata {
   const base: Metadata = {

@@ -1,8 +1,8 @@
 import { getReport } from "@/features/reports/service";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  return getReport((await params).id);
+  return getReport((await params).id, request);
 }

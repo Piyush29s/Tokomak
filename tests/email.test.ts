@@ -168,6 +168,25 @@ describe("private contacts and transactional delivery", () => {
       expect(mailMessages[expected]).not.toMatch(/accepted/i);
     },
   );
+  it("explains the account-only test sender without disclosing the owner", async () => {
+    transport.mockResolvedValueOnce(
+      Response.json(
+        { statusCode: 403, message: "Only owner@example.org" },
+        { status: 403 },
+      ),
+    );
+    const rpc = db();
+    const response = await requestEmail(
+      input(),
+      { ...env, EMAIL_FROM: "onboarding@resend.dev" },
+      rpc,
+    );
+    expect(await response.json()).toEqual({
+      data: { stored: true, duplicate: false, email: "test-restricted" },
+    });
+    expect(rpc.mock.calls.at(-1)?.[1]).toMatchObject({ p_status: "failed" });
+    expect(mailMessages["test-restricted"]).toContain("saved link");
+  });
   it("does not retry after an uncertain settlement", async () => {
     const result = await requestEmail(input(), env, db({ tokomak_finish_email: false }));
     expect((await result.json()).data.email).toBe("unknown");

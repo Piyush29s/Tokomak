@@ -112,3 +112,10 @@ Before release repeat on authorized staging infrastructure with real Supabase an
 Review the official pages linked from [pricing sources](PRICING_SOURCES.md). Update the TypeScript snapshot and both reference documents together. Keep the model links in the first table column and the task columns in schema order. The documentation tests check agreement with local records. They cannot detect a changed external price, expired link, revised alias or a provider-side access restriction. Reverify manually during submission week.
 
 Before handoff run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Confirm the header, footer, favicon and reactor illustration load in the browser.
+
+## Phase 10 regression checks
+
+- `builder.test.ts` restores intentionally blank shares without silently claiming zero. `intake/extraction.test.ts` distinguishes a count of 100 from a literal 100% share.
+- `intake/service.test.ts` checks delayed admission before dispatch and conservative holds for unexpected billing fields. The existing opt-in PostgreSQL suite exercises the reservation RPCs on concurrent connections.
+- `backend.test.ts` covers IPv6 identity, independent read/write limits and denial before lookup. `sharing.test.tsx` checks private text in version metadata and rejection before public rendering. `email.test.ts` exercises the test-sender refusal path without contacting Resend.
+- See [the release audit](RELEASE_AUDIT.md) for browser scenarios, desktop and mobile coverage, the local production run and checks that still need live infrastructure. CI runs the ordinary suite without PostgreSQL binaries or external services.

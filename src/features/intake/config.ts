@@ -1,3 +1,5 @@
+import "server-only";
+
 import { z } from "zod";
 
 import { getModelById } from "@/lib/catalogue";
@@ -45,6 +47,7 @@ export function intakeConfig(env: NodeJS.ProcessEnv) {
     parsed.data.GEMINI_MODEL !== model.officialId ||
     model.officialId !== "gemini-3.5-flash-lite" ||
     model.pricing.kind !== "flat" ||
+    model.contextScope !== "input-only" ||
     !model.maxOutputTokens
   )
     throw new IntakeError("unavailable");

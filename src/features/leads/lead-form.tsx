@@ -20,6 +20,8 @@ export const mailMessages: Record<MailStatus, string> = {
   pending:
     "An email request is already on file. Its outcome is unconfirmed. No second email was sent.",
   unknown: "Email status is unknown. To avoid duplicates, use the saved link instead.",
+  "test-restricted":
+    "The Resend test sender can only email its account owner. Copy the saved link to share it.",
   failed:
     "The email provider declined the request. Check your address or try again later.",
   unavailable: "Email service is unavailable. Use the saved link or try again later.",

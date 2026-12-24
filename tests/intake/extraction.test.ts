@@ -121,6 +121,16 @@ describe("structured extraction", () => {
       expect(line.metadata.modelId?.status).toBe("unresolved");
     },
   );
+  it("does not convert a bare count of 100 into full batch eligibility", () => {
+    const line = { ...tickets, delayable24hPercent: explicit(100) };
+    const from = (suffix: string) =>
+      normalizeExtraction({ workloads: [line] }, description + suffix).drafts
+        .workloads[0];
+    expect(from(" Another 100 tickets.").metadata.delayable24hPercent?.status).toBe(
+      "unresolved",
+    );
+    expect(from(" 100% delayable.").values.delayable24hPercent).toBe(100);
+  });
   it("requires correction of provider conflicts even with a known model", () => {
     const line = normalizeExtraction(
       { workloads: [{ ...support, providerId: "Groq" }] },

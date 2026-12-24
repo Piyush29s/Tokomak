@@ -6,7 +6,11 @@ import { GET } from "@/app/api/models/route";
 import { catalogue } from "@/data/catalogue";
 import { createLead } from "@/features/leads/service";
 import { generateOptimizationReport } from "@/features/optimizer";
-import { createReport, getReport, optimize } from "@/features/reports/service";
+import {
+  createReport,
+  getReport as handleGetReport,
+  optimize,
+} from "@/features/reports/service";
 import { clientHash, rateLimit } from "@/lib/security/rate-limit";
 import type { Rpc } from "@/lib/supabase/server";
 import type { Workload } from "@/types/domain";
@@ -59,6 +63,7 @@ const request = (body: unknown, ip = "192.0.2.123") =>
     body: JSON.stringify(body),
     headers: { "content-type": "application/json", "x-vercel-forwarded-for": ip },
   });
+const getReport = (id: string, rpc: Rpc) => handleGetReport(id, request({}), env, rpc);
 const repository = (reply: unknown) =>
   vi.fn<Rpc>(async (name) => (name === "tokomak_limit" ? 0 : reply));
 describe("public catalogue and calculation", () => {
@@ -202,6 +207,14 @@ describe("leads", () => {
   });
 });
 describe("trusted client and failure boundary", () => {
+  it("normalizes equivalent IPv6 addresses without trusting alternate forwarding headers", () => {
+    const short = request(input, "2001:db8::1");
+    short.headers.set("x-forwarded-for", "192.0.2.123");
+    expect(clientHash(short, env)).toBe(
+      clientHash(request(input, "2001:0DB8:0:0:0000:0:0:1"), env),
+    );
+    expect(() => clientHash(request(input, "fe80::1%zone"), env)).toThrow();
+  });
   it("separates endpoint limits and hashes identities", async () => {
     const rpc = repository(null);
     const r = request(input);
@@ -230,4 +243,16 @@ describe("trusted client and failure boundary", () => {
     expect(broken.status).toBe(500);
     expect(await broken.text()).not.toContain("SQL");
   });
+});
+it("limits public reads before fetching reports without using the write quota", async () => {
+  const rpc = vi.fn<Rpc>(async () => 12);
+  const response = await getReport(metadata.id, rpc);
+  expect(response.status).toBe(429);
+  expect(response.headers.get("retry-after")).toBe("12");
+  expect(rpc).toHaveBeenCalledExactlyOnceWith("tokomak_limit", {
+    p_endpoint: "reports",
+    p_limit: 60,
+    p_hash: expect.any(String),
+  });
+  expect(rpc.mock.calls[0][1].p_hash).not.toBe(clientHash(request({}), env));
 });

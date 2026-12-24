@@ -183,3 +183,9 @@ A second fixture uses “GPT-6.3 Astra” and “1.2k chats per day” with a nu
 The first instruction asked for original counts and conservative eligibility. During fixture review, the numeric quote check also blocked the slash in `700/week`. The revised instruction includes that shorthand and requires explicit percentages for full eligibility. The validator now accepts the slash after numeric evidence while keeping model boundaries strict. A regression fixture converts 700/week to 3,000/month and withholds two guessed 100% shares. These are contract improvements. No live A/B results or model accuracy claims are available.
 
 Unusual numeric notation, truncated output, invented fields or invalid model limits can cause rejection. Service failures, malformed output, missing credentials, throttling, budget denial and timeouts return safe messages. A failure keeps the description in the open editor and leaves the manual draft unchanged. Continue manually or revise and resubmit. See [deployment safeguards](README.md#environment) before any paid request.
+
+## Release review · 2026-12-24
+
+The prompt is unchanged. A regression fixture showed why the application must distinguish a count of 100 from a share of 100%. Normalization requires an explicit full percentage for that share. Evidence anywhere in the text still needs human review for correct attribution to a particular field and workload. No new live model experiment was run.
+
+The [Interactions usage contract](https://ai.google.dev/api/interactions-api) is checked before reducing a hold. Unexpected tool or grounding activity keeps the full reservation. A slow admission that would exhaust the UTC safety margin stops before dispatch. See [the audit](RELEASE_AUDIT.md) for the distinction between local ledger tests and hosted billing verification.

@@ -4,21 +4,32 @@ import { isIP } from "node:net";
 import { ApiError } from "@/lib/api";
 import type { Rpc } from "@/lib/supabase/server";
 
-const defaults = { intake: 5, reports: 5, leads: 3, optimize: 30 };
+const defaults = { intake: 5, reports: 5, report_reads: 60, leads: 3, optimize: 30 };
 type Endpoint = keyof typeof defaults;
-export function clientHash(request: Request, env: NodeJS.ProcessEnv) {
+export function clientHash(
+  request: Pick<Request, "headers">,
+  env: NodeJS.ProcessEnv,
+  scope: "" | "read:" = "",
+) {
   const secret = env.RATE_LIMIT_HASH_SECRET;
   const ip = env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for") : null;
   // Development callers share one bucket. Never trust caller-supplied forwarding chains.
   const identity =
     env.NODE_ENV === "development" && !env.VERCEL ? "local" : ip && isIP(ip) ? ip : null;
-  if (!identity || !secret || secret.trim().length < 32)
+  if (!identity || identity.includes("%") || !secret || secret.trim().length < 32)
     throw new ApiError("unavailable");
-  return createHmac("sha256", secret).update(identity).digest("hex");
+  // Canonicalize equivalent IPv6 spellings before assigning rate buckets.
+  const canonical =
+    isIP(identity) === 6
+      ? new URL("http://[" + identity + "]/").hostname.slice(1, -1)
+      : identity;
+  return createHmac("sha256", secret)
+    .update(scope + canonical)
+    .digest("hex");
 }
 
 export async function rateLimit(
-  request: Request,
+  request: Pick<Request, "headers">,
   endpoint: Endpoint,
   rpc: Rpc,
   env = process.env,
@@ -28,8 +39,9 @@ export async function rateLimit(
   if (!Number.isInteger(limit) || limit < 1 || limit > 1000)
     throw new ApiError("unavailable");
   const wait = await rpc("tokomak_limit", {
-    p_endpoint: endpoint,
-    p_hash: clientHash(request, env),
+    // Keep the existing SQL endpoint and isolate read quotas from write quotas.
+    p_endpoint: endpoint === "report_reads" ? "reports" : endpoint,
+    p_hash: clientHash(request, env, endpoint === "report_reads" ? "read:" : ""),
     p_limit: limit,
   });
   if (wait === 0) return;
