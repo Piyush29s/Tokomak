@@ -3,6 +3,8 @@ import { z } from "zod";
 const issues = {
   invalid: [400, "Check the submitted fields and try again."],
   size: [413, "Shorten the request or split the workloads."],
+  unsupported: [503, "Unsupported report version."],
+  corrupt: [503, "Stored report validation failed."],
   missing: [404, "Report not found."],
   version: [409, "Pricing changed. Refresh and recalculate before saving."],
   conflict: [

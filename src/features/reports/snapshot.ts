@@ -8,9 +8,12 @@ import { reportMetadata } from "./schema";
 // Version 1 is an allowlist independent of today's available models and rates.
 // Strip unknown keys at every level, including workload names and operational metadata.
 const amount = z.number().nonnegative();
-const text = z.string();
+const text = z
+  .string()
+  .max(2048)
+  .refine((value) => !value.includes("@") && !/[\r\n]/.test(value));
 const id = text.regex(/^[a-z0-9.-]+$/);
-const url = z.url({ protocol: /^https$/ });
+const url = z.url({ protocol: /^https$/ }).refine((value) => !value.includes("@"));
 const cost = z.object({
   inputUsd: amount,
   outputUsd: amount,
@@ -90,73 +93,79 @@ const workload = z
     providerId: id,
   })
   .omit({ name: true });
-const line = totals.extend({
-  workload,
-  usage: z.object({
-    monthlyInputTokens: amount,
-    monthlyOutputTokens: amount,
-    delayableRequests: amount,
-  }),
-  current: model,
-  strategy: z.enum(["retain", "replace", "route", "review"]),
-  scenarioMonthlyUsd: z.object({
-    retain: amount.nullable(),
-    replace: amount.nullable(),
-    route: amount.nullable(),
-  }),
-  reviewRequests: amount,
-  batchDecisions: z.array(z.object({ modelId: id, decision, reason: text })),
-  groups,
-  eligibility: z.array(
-    z.object({
-      modelId: id,
-      quality: qualityTierSchema,
-      eligible: z.boolean(),
-      reasons: z.array(text),
-      warnings: z.array(text),
+const line = totals
+  .extend({
+    workload,
+    usage: z.object({
+      monthlyInputTokens: amount,
+      monthlyOutputTokens: amount,
+      delayableRequests: amount,
     }),
-  ),
-  alternatives: z.array(
-    model.extend({
-      monthlyCost: cost,
-      standardMonthlyUsd: amount,
-      standardSavings: savings,
-      groups,
-      savings,
-      extraMonthlyUsd: amount,
-      rationale: text,
-      tradeOffs: z.array(text),
+    current: model,
+    strategy: z.enum(["retain", "replace", "route", "review"]),
+    scenarioMonthlyUsd: z.object({
+      retain: amount.nullable(),
+      replace: amount.nullable(),
+      route: amount.nullable(),
     }),
-  ),
-  routing: z.object({
-    simplePercent: amount,
-    simpleRequests: amount,
-    complexRequests: amount,
-    simpleDelayableRequests: amount,
-    reason: text,
-    best: z
-      .object({
-        model,
-        simpleMonthlyUsd: amount,
-        complexMonthlyUsd: amount,
-        monthlyUsd: amount,
+    reviewRequests: amount,
+    batchDecisions: z.array(z.object({ modelId: id, decision, reason: text })),
+    groups,
+    eligibility: z.array(
+      z.object({
+        modelId: id,
+        quality: qualityTierSchema,
+        eligible: z.boolean(),
+        reasons: z.array(text),
+        warnings: z.array(text),
+      }),
+    ),
+    alternatives: z.array(
+      model.extend({
+        monthlyCost: cost,
+        standardMonthlyUsd: amount,
+        standardSavings: savings,
+        groups,
         savings,
         extraMonthlyUsd: amount,
-      })
-      .nullable(),
-  }),
-  steps: z.array(
-    z.object({
-      lever,
-      beforeUsd: amount,
-      afterUsd: amount,
-      savingsUsd: amount,
-      increaseUsd: amount,
+        rationale: text,
+        tradeOffs: z.array(text),
+      }),
+    ),
+    routing: z.object({
+      simplePercent: amount,
+      simpleRequests: amount,
+      complexRequests: amount,
+      simpleDelayableRequests: amount,
+      reason: text,
+      best: z
+        .object({
+          model,
+          simpleMonthlyUsd: amount,
+          complexMonthlyUsd: amount,
+          monthlyUsd: amount,
+          savings,
+          extraMonthlyUsd: amount,
+        })
+        .nullable(),
     }),
-  ),
-  explanations: z.array(text),
-  sources: z.array(url),
-});
+    steps: z.array(
+      z.object({
+        lever,
+        beforeUsd: amount,
+        afterUsd: amount,
+        savingsUsd: amount,
+        increaseUsd: amount,
+      }),
+    ),
+    explanations: z.array(text),
+    sources: z.array(url),
+  })
+  .refine(
+    (row) =>
+      row.strategy === "review" ||
+      (row.groups.length > 0 && (row.strategy !== "route" || row.routing.best !== null)),
+  );
 export const snapshotV1 = totals.extend({
   catalogueVersion: text,
   verifiedOn: z.iso.date(),
@@ -166,3 +175,5 @@ export const snapshotV1 = totals.extend({
 export const publicSnapshot = reportMetadata
   .extend({ report: snapshotV1 })
   .refine((row) => row.catalogueVersion === row.report.catalogueVersion);
+export type SavedSnapshot = z.infer<typeof publicSnapshot>;
+export type DashboardReport = SavedSnapshot["report"];

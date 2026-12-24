@@ -830,3 +830,112 @@
     }
   }
 }
+@layer components {
+  .share-link,
+  .contact-panel,
+  .interest.price {
+    margin-top: 24px;
+    padding: var(--gutter);
+  }
+  .share-link {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-left: 3px solid var(--success);
+  }
+  .share-link .field {
+    flex: 1 1 390px;
+  }
+  .share-link input {
+    font: var(--mono);
+  }
+  .share-link p,
+  .lead-form p {
+    font-size: var(--small);
+    line-height: 1.6;
+  }
+  .contact-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 22px;
+    border-top: 2px solid var(--primary);
+  }
+  .lead-form,
+  .lead-form fieldset,
+  .lead-fields {
+    display: grid;
+    gap: 15px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lead-form :is(button, a) {
+    justify-self: start;
+  }
+  .lead-form select {
+    appearance: auto;
+  }
+  .lead-form summary,
+  .interest > summary,
+  .lead-consent {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    font-size: 0.9rem;
+    font-weight: 550;
+  }
+  .interest > summary {
+    font-size: 1rem;
+    justify-content: space-between;
+  }
+  .interest.price {
+    padding-block: 10px;
+  }
+  .interest:not(.price) {
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--secondary);
+  }
+  .interest .lead-form {
+    margin-block: 12px;
+  }
+  .lead-consent {
+    font-weight: 400;
+    cursor: pointer;
+  }
+  .lead-consent input {
+    width: 19px;
+    height: 19px;
+    accent-color: var(--primary);
+    flex-shrink: 0;
+  }
+  .interest[open] > summary svg,
+  .lead-form details[open] > summary svg {
+    transform: rotate(180deg);
+  }
+  @media (min-width: 1000px) {
+    .lead-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lead-fields .field:last-child {
+      grid-column: 1/-1;
+    }
+  }
+  @media (max-width: 760px) {
+    .contact-panel {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .share-link .button,
+    .lead-form button {
+      width: 100%;
+    }
+  }
+}
+@layer components {
+  .lead-form .text-link {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

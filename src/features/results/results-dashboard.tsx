@@ -20,8 +20,8 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import type { DashboardReport as OptimizationReport } from "@/features/reports/snapshot";
 import { percent, usd, volume } from "@/lib/format";
-import type { OptimizationReport } from "@/types/optimization";
 
 import { CostComparisonChart, SavingsBreakdownChart } from "./charts";
 import { leverNames, technicalLevers } from "./presentation";
@@ -33,6 +33,8 @@ type Props = {
   onEdit?: () => void;
   onRecalculate?: () => void;
   saveAction?: ReactNode;
+  shareSlot?: ReactNode;
+  contactSlot?: ReactNode;
   capacitySlot?: ReactNode;
   priceAlertSlot?: ReactNode;
 };
@@ -233,6 +235,8 @@ export function ResultsDashboard({
   onEdit,
   onRecalculate,
   saveAction,
+  shareSlot,
+  contactSlot,
   capacitySlot,
   priceAlertSlot,
 }: Props) {
@@ -269,11 +273,12 @@ export function ResultsDashboard({
               <Database />
               Pricing verified {report.verifiedOn}
             </span>
+            <span>Catalogue {report.catalogueVersion}</span>
             {generatedAt && (
               <span>
                 <Clock3 />
                 <time dateTime={generatedAt}>
-                  Calculated{" "}
+                  Calculated {new Date(generatedAt).toISOString().slice(0, 10)}{" "}
                   {new Date(generatedAt).toLocaleTimeString("en-GB", {
                     hour12: false,
                     timeZone: "UTC",
@@ -295,8 +300,11 @@ export function ResultsDashboard({
           )}
         </div>
       </header>
+      {shareSlot}
       <FinancialOverview report={report} />
-      {report.classification === "limited" && priceAlertSlot}
+      {(report.classification === "limited" ||
+        report.classification === "already-efficient") &&
+        priceAlertSlot}
       <div className="analysis-layout">
         <section className="report-charts" aria-label="Financial charts">
           <CostComparisonChart report={report} />
@@ -325,6 +333,7 @@ export function ResultsDashboard({
         <CommittedCapacity report={report}>{capacitySlot}</CommittedCapacity>
       </div>
       <Assumptions report={report} />
+      {contactSlot}
     </div>
   );
 }

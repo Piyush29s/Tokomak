@@ -8,8 +8,7 @@ const optionalText = (max: number) =>
     .max(max)
     .regex(/^[^\p{Cc}]+$/u)
     .optional();
-export const leadSchema = z.strictObject({
-  reportId: z.uuidv4(),
+const fields = z.strictObject({
   email: z.string().trim().max(254).toLowerCase().pipe(z.email()),
   companyName: optionalText(120),
   role: optionalText(80),
@@ -17,4 +16,23 @@ export const leadSchema = z.strictObject({
   interestType: z.enum(["report-delivery", "consultation", "price-drop"]),
   marketingConsent: z.boolean(),
 });
+const hasConsent = (value: z.infer<typeof fields>) =>
+  value.interestType !== "price-drop" || value.marketingConsent;
+const consentError = {
+  path: ["marketingConsent"],
+  message: "Confirm your interest in price-drop messages.",
+};
+export const contactSchema = fields.refine(hasConsent, consentError);
+export const leadSchema = fields
+  .extend({ reportId: z.uuidv4() })
+  .refine(hasConsent, consentError);
+export const mailStatus = z.enum([
+  "accepted",
+  "failed",
+  "unknown",
+  "pending",
+  "limited",
+  "unavailable",
+]);
+export type MailStatus = z.infer<typeof mailStatus>;
 export type LeadInput = z.infer<typeof leadSchema>;

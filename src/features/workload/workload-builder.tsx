@@ -4,8 +4,7 @@ import { AlertTriangle, HardDrive, Plus, RotateCcw } from "lucide-react";
 import { useRef } from "react";
 
 import { IntakePanel } from "@/features/intake/intake-panel";
-import { SaveReport } from "@/features/reports/save-report";
-import { ResultsDashboard } from "@/features/results/results-dashboard";
+import { InteractiveReport } from "@/features/reports/save-report";
 import { limits } from "@/schemas/workload";
 
 import { WorkloadSummary } from "./summary";
@@ -28,14 +27,11 @@ export function WorkloadBuilder() {
   const full = rows.length >= limits.workloads;
   if (state.analysis.view === "report") {
     return (
-      <ResultsDashboard
+      <InteractiveReport
         report={state.analysis.report}
         generatedAt={state.analysis.generatedAt}
         onEdit={state.editWorkloads}
         onRecalculate={state.calculate}
-        saveAction={
-          <SaveReport key={state.analysis.generatedAt} report={state.analysis.report} />
-        }
       />
     );
   }

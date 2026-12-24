@@ -8,8 +8,8 @@ import {
 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
+import type { DashboardReport as OptimizationReport } from "@/features/reports/snapshot";
 import { usd } from "@/lib/format";
-import type { OptimizationReport } from "@/types/optimization";
 
 import { chartScale, leverNames, technicalLevers } from "./presentation";
 

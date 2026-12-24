@@ -4,7 +4,7 @@ import { database, type Rpc } from "@/lib/supabase/server";
 
 import { type LeadInput, leadSchema } from "./schema";
 
-async function storeLead(rpc: Rpc, line: LeadInput) {
+export async function storeLead(rpc: Rpc, line: LeadInput) {
   const result = await rpc("tokomak_lead", {
     p_report: line.reportId,
     p_email: line.email,

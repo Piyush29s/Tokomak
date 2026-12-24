@@ -6,7 +6,7 @@ Tokomak is a tool for developers and teams to understand LLM API spending and ev
 
 ## Current status
 
-Phase 7 adds optional, immutable report storage and a contact API on Supabase PostgreSQL. Manual configuration, deterministic pricing and dashboard calculations work without credentials. The Gemini intake adapter now requires verified PostgreSQL protection on Vercel Production.
+Phase 9 connects public snapshot links, dynamic social previews, private contact forms and transactional report email to Supabase PostgreSQL. Manual configuration, deterministic pricing and dashboard calculations work without credentials. The Gemini intake adapter now requires verified PostgreSQL protection on Vercel Production.
 
 | Page                                             | Purpose                                                                |
 | ------------------------------------------------ | ---------------------------------------------------------------------- |
@@ -14,6 +14,8 @@ Phase 7 adds optional, immutable report storage and a contact API on Supabase Po
 | [Optimizer](http://localhost:3000/optimizer)     | Manual and AI-assisted inputs, live baseline and results dashboard     |
 | [Methodology](http://localhost:3000/methodology) | Published rate sources, eligibility, assumptions and calculation order |
 | [Privacy](http://localhost:3000/privacy)         | Current local storage and data handling                                |
+
+Open `/report/<uuid>` from a saved link for a read-only report without login.
 
 Choose a provider, model, task and quality requirement for each workload. Enter monthly requests, average tokens per request and percentages for shared prefixes and delayable work. Add, duplicate, collapse or remove cards as needed. **Calculate Potential Savings** shows the current and optimized monthly costs and estimated annual savings in USD. These estimates exclude the fictional Meterline discount.
 
@@ -32,11 +34,25 @@ With the default local setup, extraction returns a disabled-service notice. **Co
 - The overview shows technical monthly and annual savings. A reduction indicator compares the current and remaining spend. The cost chart adds a third hypothetical cost after Meterline. The lever chart shows only the selected plans’ technical contributions.
 - Focus, tap or hover over a chart item for details. Press Escape to dismiss a tooltip. Expand **Assumptions and calculation order** to inspect monthly amounts before display rounding.
 - Expand a workload for its selected configuration, up to three eligible alternatives, cost steps, warnings and links to pricing and quality evidence. Alternative costs cover the full workload. A routing recommendation models a split without sending any requests.
-- **Recalculate** runs the current inputs again. **Edit workloads** returns to the same draft and clears the previous report. Refresh also clears the report. **Save report** asks for confirmation and saves a snapshot without the original workload names or IDs. Copy the returned report ID before leaving. Anyone with the ID can retrieve the snapshot via the API. The public page and email delivery remain pending.
+- **Recalculate** runs the current inputs again. **Edit workloads** returns to the same draft and clears the previous report. Refresh also clears the report. The saved link continues to work independently.
 
 Start with [pricing sources](PRICING_SOURCES.md), [model tiers](MODEL_TIERS.md) and the [test guide](TESTS.md). Run `npm test` to validate the snapshot locally without a server or credentials.
 
-Later phases will add public report pages, Open Graph previews, a lead form and email delivery.
+### Public links and email
+
+Everyone can read the complete analysis before choosing to publish. **Share report** asks for confirmation and creates a fixed public link at `APP_URL/report/<uuid>`. Copy or open the confirmed link. **Save and email report** can also publish first. It reuses the same saved report on this results screen. Editing starts a new analysis. Anyone with the original URL can still see its historical usage, models, technical savings, assumptions and sources. Workload names, draft IDs, contact fields and AI descriptions are excluded. A noindex directive discourages indexing. Links can be forwarded and social previews can be cached.
+
+Reports above USD 1,000 in monthly technical savings offer a fictional Meterline interest form. Below USD 50, including zero, a separate checkbox records interest in future price-drop emails. Neither schedules meetings or sends alerts. Only report delivery requests send email. Marketing permission is optional for delivery.
+
+### Phase 9 setup for an existing installation
+
+1. Keep the existing PostgreSQL intake settings and rate-limit secret. Review the linked project with `npx supabase db push --remote --dry-run --skip-vault`. Apply [the additional migration](supabase/migrations/20261224000100_report_email.sql) with `npx supabase db push --remote --skip-vault` and check `npx supabase migration list --remote`. The CLI flags here target the linked project. Do this in an isolated test project first.
+2. Configure server-only `APP_URL` as the public HTTPS origin with no path, credentials or query, for example `https://your-project.vercel.app`. Use the actual deployment serving these reports. The local development server permits `http://localhost:3000`. Public previews require anonymously accessible pages and images. Manual use works without these settings.
+3. In [Resend Domains](https://resend.com/domains), add a domain or sending subdomain you control, for example `mail.example.com`. At your DNS provider, copy the exact SPF, DKIM and any required MX records displayed for that subdomain, including priority. Avoid replacing existing inbox DNS. Confirm the records in Resend and wait for **Verified**. See [domain setup](https://resend.com/docs/dashboard/domains/introduction).
+4. In [Resend API Keys](https://resend.com/api-keys), create a [Sending access](https://resend.com/docs/dashboard/api-keys/permissions) key restricted to the verified domain. Set `RESEND_API_KEY` and `EMAIL_FROM` (bare sender, for example `reports@mail.example.com`). Tokomak sets the display name. The [test sender](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) `onboarding@resend.dev` only allows the email address on your Resend account.
+5. Use `.env.local` for local testing with synthetic reports. On Vercel set the three variables in Project Settings → Environment Variables → Production, then redeploy. Never put credentials in client variables. Test with an authorized recipient. Compare the public link and costs in both message parts and check provider events separately from submission acceptance.
+
+A missing sender or key still allows the report and contact to be saved. Open or copy the public link even if sending fails. Only retry a definite refusal or a temporary limit. Ambiguous attempts remain blocked for manual investigation. Verify hosted permissions and configured delivery before launch.
 
 ## Using the engine
 
@@ -101,11 +117,10 @@ No credentials are required for local manual use, tests or builds. Keep secrets 
 ### Supabase setup
 
 1. In the [Supabase dashboard](https://supabase.com/dashboard), create a **new project** for Tokomak in your organization. Choose a nearby region, generate and securely save the database password and wait for provisioning. Use separate test and production projects.
-2. From the repository root, run the commands below using the project reference from the dashboard. Review the dry run before applying. The [migration](supabase/migrations/20261223000100_tokomak.sql) creates a private schema with five tables and seven restricted functions. Use the CLI migration history consistently. Never reset an existing database. See [Supabase migrations](https://supabase.com/docs/guides/deployment/database-migrations).
+2. From the repository root, run the commands below using the project reference from the dashboard. Review the dry run before applying. The [migration](supabase/migrations/20261223000100_tokomak.sql) creates a private schema with five tables and seven restricted functions. The Phase 9 migration adds one table and two restricted functions. Use the CLI migration history consistently. Never reset an existing database. See [Supabase migrations](https://supabase.com/docs/guides/deployment/database-migrations).
 
 ```powershell
-# Only initialize CLI configuration if supabase/config.toml does not exist.
-if (!(Test-Path supabase/config.toml)) { npx supabase init }
+# This repository includes supabase/config.jsonc.
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
 # CLI 3.x defaults to the local stack. Preview the linked project first.
@@ -117,7 +132,7 @@ npx supabase migration list --remote
 
 3. Keep the Data API enabled with `public` exposed. Leave `tokomak` private. From Connect copy the project URL. In Project Settings → API Keys create a dedicated [secret key](https://supabase.com/docs/guides/api/api-keys) beginning with `sb_secret_`. Use `SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co` and `SUPABASE_SECRET_KEY`. The database password belongs only in the CLI prompt.
 4. Generate `RATE_LIMIT_HASH_SECRET` with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Store it privately and use the same secret on all instances for this deployment. For local report testing use the test project's settings. Development uses one shared local rate bucket. No paid local intake.
-5. In Vercel → Project → Settings → Environment Variables set these three variables for Production. Keep both AI flags false until the cutover below. Preserve the existing Gemini configuration. Enable Vercel system variables, then [redeploy](https://vercel.com/docs/environment-variables/managing-environment-variables). Verify a manual calculation, confirm Save report and fetch `/api/reports/<returned UUID>`. Check the [database tests](TESTS.md#postgresql-and-backend) before activating intake.
+5. In Vercel → Project → Settings → Environment Variables set these three variables for Production. Keep both AI flags false until the cutover below. Preserve the existing Gemini configuration. Enable Vercel system variables, then [redeploy](https://vercel.com/docs/environment-variables/managing-environment-variables). Verify a manual calculation, set APP_URL, confirm Share report and fetch `/api/reports/<returned UUID>`. Check the [database tests](TESTS.md#postgresql-and-backend) before activating intake.
 
 ### Switching the live Phase 6 deployment
 
@@ -131,25 +146,26 @@ npx supabase migration list --remote
 
 All JSON requests require Content-Type application/json. Success uses `{data}` and failures use `{error:{code,message,fields?}}`. Intake preserves its Phase 6 success contract. An HTTP 429 can include Retry-After in seconds. Report and contact operations return 503 when storage or throttling is unavailable.
 
-| Route                 | Input and result                                                                          | Per-IP UTC minute default              |
-| --------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------- |
-| GET /api/models       | Public version, providers, available models and pricing                                   | Cached                                 |
-| POST /api/optimize    | `{workloads}` → calculated report, no storage or LLM                                      | RATE_LIMIT_OPTIMIZE 30 when configured |
-| POST /api/reports     | `{workloads,catalogueVersion,requestId,confirmShare:true}` → UUID and timestamps/versions | RATE_LIMIT_REPORTS 5                   |
-| GET /api/reports/[id] | UUID v4 → saved public snapshot, or 404                                                   | Read by ID                             |
-| POST /api/leads       | Contact contract below → stored and duplicate flags                                       | RATE_LIMIT_LEADS 3                     |
-| POST /api/intake      | `{description}` → editable extraction                                                     | RATE_LIMIT_INTAKE 5                    |
+| Route                   | Input and result                                                                                      | Per-IP UTC minute default              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| GET /api/models         | Public version, providers, available models and pricing                                               | Cached                                 |
+| POST /api/optimize      | `{workloads}` → calculated report, no storage or LLM                                                  | RATE_LIMIT_OPTIMIZE 30 when configured |
+| POST /api/reports       | `{workloads,catalogueVersion,requestId,confirmShare:true}` → UUID, public URL and timestamps/versions | RATE_LIMIT_REPORTS 5                   |
+| GET /api/reports/[id]   | UUID v4 → saved public snapshot, or 404                                                               | Read by ID                             |
+| POST /api/leads         | Contact contract below → stored and duplicate flags                                                   | RATE_LIMIT_LEADS 3                     |
+| POST /api/reports/email | Delivery contact → stored and duplicate flags plus email submission status                            | Shared RATE_LIMIT_LEADS 3              |
+| POST /api/intake        | `{description}` → editable extraction                                                                 | RATE_LIMIT_INTAKE 5                    |
 
 Use a fresh UUID v4 requestId per save and reuse it for retries. A 409 means stale pricing or changed content under the same request ID. Refresh and recalculate. Workloads follow the engine example and are limited to 50 lines and a 64 KiB body. Standalone optimization works without database settings. The browser calculates independently during editing.
 
-Leads accept reportId, email, interestType (`report-delivery`, `consultation` or `price-drop`) and explicit marketingConsent (true or false). Optional fields are companyName, role and spendBand (`under-1k`, `1k-10k`, `10k-100k`, `100k-plus`). Limit 4 KiB. A duplicate preserves the first record and consent. No email is sent. No personal data is needed to save a report.
+Leads accept reportId, email, interestType (`report-delivery`, `consultation` or `price-drop`) and explicit marketingConsent (true or false). Optional fields are companyName, role and spendBand (`under-1k`, `1k-10k`, `10k-100k`, `100k-plus`). Limit 4 KiB. A duplicate preserves the first record and consent. Only POST /api/reports/email sends a message, and it only accepts report-delivery. Price-drop requests require affirmative consent. No personal data is needed to save a report.
 
 ## Stack and structure
 
 - Next.js App Router and React with strict TypeScript. `@/` resolves to `src/` in the app and Vitest.
 - Tailwind CSS, shadcn/ui and Lucide icons. Next.js serves the Latin subsets of Anton, Inter and JetBrains Mono from local Fontsource packages. [components.json](components.json) defines the shadcn aliases and style.
 - Zod validates the pricing catalogue, manual submissions and structured intake drafts. ESLint, Prettier, Vitest, npm and GitHub Actions support development.
-- The server uses the official Supabase JavaScript SDK for PostgreSQL RPCs and native fetch for Gemini. Email delivery remains pending.
+- The server uses the official Supabase JavaScript SDK for PostgreSQL RPCs and native fetch for Gemini. The server-only Resend SDK submits email. Next.js ImageResponse renders previews with local WOFF fonts.
 
 The application is a modular monolith. `src/app/` owns routing and page composition, `src/components/` holds shared layout and UI, `src/lib/` holds reusable utilities, `public/` serves static assets and `tests/` contains automated checks. [ARCHITECTURE.md](ARCHITECTURE.md) maps future feature directories and their boundaries.
 

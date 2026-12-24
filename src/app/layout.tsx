@@ -31,7 +31,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable} ${anton.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${inter.variable} ${mono.variable} ${anton.variable}`}
+    >
       <body className="flex min-h-dvh flex-col font-sans antialiased">
         <a className="skip" href="#main">
           Skip to content

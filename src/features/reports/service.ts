@@ -9,6 +9,7 @@ import { limits, submissionSchema } from "@/schemas/workload";
 
 import { findReport, saveReport } from "./repository";
 import { createReportSchema } from "./schema";
+import { reportLinkBuilder } from "./url";
 
 export function optimize(request: Request, env = process.env, rpc: Rpc = database(env)) {
   return respond(async () => {
@@ -35,7 +36,14 @@ export function createReport(
       id: "line-" + (index + 1),
       name: undefined,
     }));
-    return saveReport(rpc, input.requestId, generateOptimizationReport({ workloads }));
+    // Reject an invalid deployment origin before committing the snapshot.
+    const reportUrl = reportLinkBuilder(env);
+    const record = await saveReport(
+      rpc,
+      input.requestId,
+      generateOptimizationReport({ workloads }),
+    );
+    return { ...record, url: reportUrl(record.id) };
   });
 }
 export function getReport(id: string, rpc: Rpc = database()) {

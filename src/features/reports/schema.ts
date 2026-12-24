@@ -15,4 +15,7 @@ export const reportMetadata = z.object({
   catalogueVersion: z.string().min(1),
   methodologyVersion: z.string().min(1),
 });
-export type ReportMetadata = z.infer<typeof reportMetadata>;
+export const publishedReport = reportMetadata
+  .extend({ url: z.url({ protocol: /^https?$/ }) })
+  .refine((record) => URL.parse(record.url)?.pathname === "/report/" + record.id);
+export type PublishedReport = z.infer<typeof publishedReport>;

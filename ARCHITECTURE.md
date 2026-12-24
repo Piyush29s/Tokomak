@@ -8,7 +8,7 @@ Tokomak uses one Next.js App Router application. A single repository and build l
 
 | Path                      | Responsibility                                                                                  |
 | ------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/app/`                | Root layout, metadata, global styles, icon and four pages and API route handlers                |
+| `src/app/`                | Root layout, metadata, global styles, icon and public report pages and API route handlers       |
 | `src/components/layout/`  | Site header and footer                                                                          |
 | `src/components/ui/`      | Locally owned shadcn/ui primitives with no feature dependencies                                 |
 | `src/lib/`                | Offline model queries, rate-card enumeration and shared class composition                       |
@@ -20,6 +20,7 @@ Tokomak uses one Next.js App Router application. A single repository and build l
 | `src/features/intake/`    | Description and review UI, extraction contracts, Gemini adapter and spending guard              |
 | `src/features/results/`   | Report presentation, comparisons, charts, explanations and source links                         |
 | `src/features/reports/`   | Save state, immutable snapshot contracts and report repository                                  |
+| `src/features/email/`     | Server-only delivery orchestration, Resend adapter and multipart report template                |
 | `src/features/leads/`     | Contact validation, client submission and private persistence                                   |
 | `supabase/migrations/`    | PostgreSQL tables, constraints, grants and atomic RPCs                                          |
 | `public/`                 | Static assets available to any visitor                                                          |
@@ -38,13 +39,13 @@ The first render reserves space for the editor. After hydration, `persistence.ts
 
 `validateDrafts` passes all rows through `submissionSchema`. WorkloadSummary calls `calculateBaseline` for each validated row and sums monthly usage and spend. WorkloadBuilder switches between editing and results inside `/optimizer`. Its hook owns the rows throughout. The `Analysis` union distinguishes editor, error and report states. Only the report state carries an `OptimizationReport`. The calculate action runs `generateOptimizationReport` once and records the timestamp outside the deterministic engine. Returning to edit discards the report immediately. An error replaces any previous result while preserving the rows for retry.
 
-ResultsDashboard accepts a report, optional timestamp and optional editor callbacks. Its financial overview uses `baseline.totalUsd`, `recommended.totalUsd`, `technicalSavings` and the engine's classification. CommittedCapacity presents the fictional `meterline`, `optimizedMonthlyUsd` and combined `savings` separately. The high and limited states accept future optional content slots. No lead forms are mounted.
+ResultsDashboard accepts a report, optional timestamp and optional editor callbacks. Its financial overview uses `baseline.totalUsd`, `recommended.totalUsd`, `technicalSavings` and the engine's classification. CommittedCapacity presents the fictional `meterline`, `optimizedMonthlyUsd` and combined `savings` separately. InteractiveReport supplies contact slots after calculation, including consultation for high savings and price interest for limited and already-efficient reports.
 
 The cost chart uses the baseline as its full height and starts at zero. Lever widths use the share of reported monthly technical savings. The HTML and CSS charts scale existing amounts without repricing traffic. Visible values, keyboard-accessible explanations and a table of report amounts support comparison at small sizes and sub-cent precision. Currency, percentage and volume formatting live in `src/lib/format.ts`.
 
 WorkloadResultCard uses stable workload IDs and mounts its details only when expanded. Recommendation and ModelComparison read the selected groups, the hypothetical split and the engine's ranked alternatives. LeverDetails displays credited steps. The engine now labels cache decisions per service group and batch decisions per model allocation, preserving the reason for skips without parsing explanation text. The decision labels do not affect prices or selection. Sources uses the URLs carried by the report, with catalogue lookups for provider labels and citation titles.
 
-A future public view can render the same dashboard from a validated, sanitized report and omit editor callbacks. Preserve the original catalogue version, presentation labels, assessment evidence and calculation timestamp. Keep workload names and other private fields out of a shared payload unless explicitly approved. Neither local storage nor the URL carries a report today.
+The read-only public page reuses the dashboard without callbacks or forms. Its presentation types derive from the V1 DTO. Local workloads may also carry a display name. Historical provider and model identifiers can outlive their catalogue entries. Only display labels and citation titles may use a present-day lookup.
 
 ### AI intake boundary
 
@@ -64,6 +65,10 @@ flowchart LR
   Engine --> Snapshot[Sanitized snapshot]
   Snapshot --> DB[Server-only Supabase RPC]
   API -->|Lookup or lead| DB
+  Public[Report page and preview] -->|Read snapshot by UUID| DB
+  API -->|Email request| Delivery
+  Delivery -->|Reserve and settle| DB
+  Delivery -->|One claimed submission| Resend
   DB --> PG[(PostgreSQL)]
   Editor -->|Description| Intake
   Intake -->|Throttle and reserve| DB
@@ -76,6 +81,7 @@ flowchart LR
 ```mermaid
 erDiagram
   REPORTS ||--o{ LEADS : references
+  LEADS ||--o{ EMAIL_ATTEMPTS : requests
   LLM_DAILY_USAGE ||--o{ LLM_USAGE_RESERVATIONS : covers
   REPORTS {
     uuid id PK
@@ -117,13 +123,27 @@ erDiagram
 
 [Route handlers](src/app/api) pass HTTP requests to feature services. Shared JSON handling bounds declared and streamed bytes, rejects invalid UTF-8 and stops slow body reads. The [server-only SDK client](src/lib/supabase/server.ts) initializes lazily, reuses a client within the runtime, disables sessions and retries, and bounds each RPC to 4.5 seconds. Errors expose safe application messages. Operational warnings omit request data. The public catalogue can be cached. Other routes use no-store.
 
-**Reports.** The editor supplies a SaveReport action to ResultsDashboard. Only a confirmed save submits workloads, preview catalogue version and a random idempotency UUID. Retries reuse the UUID. Edits discard the report and unmount the mutation, cancelling any in-flight UI update. A server commit may have completed before cancellation. The [service](src/features/reports/service.ts) checks the preview version, removes names, replaces all workload IDs with positional identifiers and runs the deterministic engine again. Strict input excludes prices and totals. It stores a versioned snapshot with model labels, rates, citations and assumptions. The unique request key serializes retries. Changed content under a key returns 409. The generated report UUID is an access capability. Keep it private. There is no list or update API.
+**Reports.** InteractiveReport owns a single publicationSession for the current analysis. Concurrent saves share a promise and share, email, interest and unchanged recalculations reuse its confirmed link. The session lives in memory. Only a confirmed save submits workloads, preview catalogue version and a random idempotency UUID. Retries reuse the UUID. Edits discard the report and unmount the mutation, cancelling any in-flight UI update. A server commit may have completed before cancellation. The [service](src/features/reports/service.ts) checks the preview version, removes names, replaces all workload IDs with positional identifiers and runs the deterministic engine again. Strict input excludes prices and totals. It stores a versioned snapshot with model labels, rates, citations and assumptions. The unique request key serializes retries. Changed content under a key returns 409. Anyone with the generated URL can access the full public snapshot. There is no list or update API.
 
 The [repository](src/features/reports/repository.ts) uses an explicit SQL projection followed by the nested V1 DTO allowlist. GET reads original JSONB without a live model lookup or recalculation. Preserve V1 readers and introduce a new schema or methodology version when appropriate. The 3 MiB database check and 50-line submission limit bound snapshots. Use a retention policy before operating at scale. Reports currently live until administrator deletion. That cascades to their leads.
 
-**Leads.** Contact data lives in a separate table. The [lead service](src/features/leads/service.ts) normalizes email, validates optional business details, checks explicit consent and delegates to an atomic insert with a report foreign key. The first submission wins per report, normalized email and interest. Duplicates never enable marketing. The client utility stores interest only. Mail, subscription management and public pages remain future work.
+**Leads.** Contact data lives in a separate table. The [lead service](src/features/leads/service.ts) normalizes email, validates optional business details, checks explicit consent and delegates to an atomic insert with a report foreign key. The first submission wins per report, normalized email and interest. Duplicates never enable marketing. The lead form validates before asking to publish and again on the server. Price-drop interest requires explicit consent. Neither consultation nor price interest sends mail. No contact details enter draft storage.
 
-**Permissions.** The [migration](supabase/migrations/20261223000100_tokomak.sql) keeps all tables in the unexposed tokomak schema, enables RLS with no public policies and revokes direct privileges including service_role. Only service_role receives execution grants on the seven public functions. Each runs as its migration owner with an empty search path, fully qualified application objects and static SQL. The owner is trusted. Keep the project key exclusively on the server. The [Supabase API security guide](https://supabase.com/docs/guides/api/securing-your-api) describes the grant and RLS layers.
+**Permissions.** The [migration](supabase/migrations/20261223000100_tokomak.sql) keeps all tables in the unexposed tokomak schema, enables RLS with no public policies and revokes direct privileges including service_role. Only service_role receives execution grants on the original seven public functions and two [mail RPCs](supabase/migrations/20261224000100_report_email.sql). Each runs as its migration owner with an empty search path, fully qualified application objects and static SQL. The owner is trusted. Keep the project key exclusively on the server. The [Supabase API security guide](https://supabase.com/docs/guides/api/securing-your-api) describes the grant and RLS layers.
+
+### Public rendering
+
+The server validates the HTTPS APP_URL before saving and builds links only from that origin and the saved UUID. The [public reader](src/features/reports/public.ts) validates the UUID and uses React cache to share the repository lookup between the page and generateMetadata per render. Invalid or missing links use the branded 404. Unsupported versions, invalid stored fields and storage outages have separate safe messages. A valid historical snapshot renders even if origin configuration is later lost, with social links withheld. The page requests no indexing and no referrer. Social platforms may retain forwarded data.
+
+The DTO omits workload names and contact information recursively. Explanations, warnings and assumptions originate solely from the engine using anonymized validated settings. Free text from the manual editor, AI extraction and contact forms never feeds those strings. The reader additionally rejects email-like text or multiline notes. The [preview route](src/app/report/%5Bid%5D/preview/route.ts) reads the snapshot independently. [ImageResponse](https://nextjs.org/docs/app/api-reference/functions/image-response) draws a 1200 × 630 PNG using local WOFF fonts and technical savings only. The [metadata](https://nextjs.org/docs/app/api-reference/functions/generate-metadata) sets absolute canonical, Open Graph and X card URLs. Successful preview images may be cached for one hour.
+
+### Transactional email
+
+[POST /api/reports/email](src/features/email/service.ts) shares the durable leads IP limit. It validates the contact and saved snapshot, stores the report-delivery lead and requests an atomic claim. The separate private email_attempts table links only to leads. A short transaction-level advisory lock serializes rolling limits across server instances. Defaults are 3 attempts per recipient per hour, 10 per minute globally and 80 per rolling 24 hours. The recipient limit groups plus aliases. No mail or ledger reset is triggered by other interest types.
+
+A partial unique index allows at most one outstanding, accepted or uncertain attempt per lead. Only a committed fresh claim permits one [Resend submission](https://resend.com/docs/api-reference/emails/send-email) with a 6.5 second deadline. The SDK passes the attempt UUID as part of a [provider idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). The database continues blocking duplicates beyond Resend's 24-hour window. No database lock spans the network request. Subject, sender, text and HTML are server-controlled. The only dynamic content comes from the origin, UUID and stored technical estimates. A second RPC records the outcome and optional provider ID.
+
+The response separates contact persistence from email status. Missing credentials yield unavailable. Admission can return limited or an existing status. Accepted means provider acceptance only. A definite rejection allows a fresh manual attempt and still consumes quota. Network failures, timeouts, ambiguous errors or lost acknowledgements leave a blocking unknown or pending record unless settlement actually succeeded. Investigate with provider events before any manual recovery. There is no background retry. The UI preserves a confirmed report link through failures.
 
 ### Throttling and spending protection
 

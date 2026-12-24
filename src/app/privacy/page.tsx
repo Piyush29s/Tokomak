@@ -53,14 +53,27 @@ export default function Privacy() {
           methodology page take you to external sites with their own policies.
         </p>
         <p>
-          Confirming Save report sends usage and model selections to the server. A saved
-          snapshot excludes your workload names and original identifiers. Anyone with its
-          report ID can retrieve the snapshot. Reset clears only the local draft.
+          Confirming publication sends workload settings to the server. Supabase
+          PostgreSQL stores a fixed report including usage, models, costs and assumptions.
+          The snapshot excludes original names, draft IDs and AI descriptions. Anyone with
+          the link can access the report without a login. Social platforms may fetch and
+          cache financial previews. Reset only clears your local draft.
+        </p>
+      </section>
+      <section>
+        <h2>Contact and email</h2>
+        <p>
+          Requesting an email or registering interest also requires a public report. We
+          store your email address, optional business details, interest and consent
+          separately from the public snapshot. Resend processes your address, report link
+          and estimated totals for transactional delivery. Marketing is optional and
+          separate. Price-drop registration records interest only. Automated alerts are
+          inactive. Meterline consultations are fictional.
         </p>
         <p>
-          The contact API stores submitted email addresses, optional business details,
-          interest and marketing consent separately. These details are excluded from
-          report responses. Email delivery and public report pages are planned.
+          We store delivery attempts, submission status and provider identifiers to limit
+          abuse and prevent duplicates. Protected requests use rate counters keyed by an
+          IP digest. These records are excluded from public reports.
         </p>
       </section>
     </article>

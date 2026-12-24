@@ -1,12 +1,9 @@
+import type { DashboardReport } from "@/features/reports/snapshot";
 import { getProviderById } from "@/lib/catalogue";
-import type {
-  Decision,
-  ModelSummary,
-  OptimizationLever,
-  Strategy,
-  WorkloadOptimizationResult,
-} from "@/types/optimization";
+import type { Decision, OptimizationLever, Strategy } from "@/types/optimization";
 
+export type WorkloadOptimizationResult = DashboardReport["results"][number];
+export type ModelSummary = WorkloadOptimizationResult["current"];
 export const strategies: Record<Strategy, string> = {
   retain: "Keep current model",
   replace: "Replace model",

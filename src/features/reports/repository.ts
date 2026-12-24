@@ -30,8 +30,10 @@ export async function saveReport(
 export async function findReport(rpc: Rpc, id: string) {
   const row = await rpc("tokomak_report", { p_id: id });
   if (row === null) throw new ApiError("missing");
+  if (typeof row === "object" && "schemaVersion" in row && row.schemaVersion !== 1)
+    throw new ApiError("unsupported");
   const parsed = publicSnapshot.safeParse(row);
   if (!parsed.success || parsed.data.id !== id.toLowerCase())
-    throw new ApiError("unavailable");
+    throw new ApiError("corrupt");
   return parsed.data;
 }

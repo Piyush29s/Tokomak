@@ -4,11 +4,8 @@ import { useState } from "react";
 import { qualityLabels, taskLabels } from "@/data/taxonomy";
 import { getProviderById } from "@/lib/catalogue";
 import { percent, usd, volume } from "@/lib/format";
-import type {
-  ModelSummary,
-  WorkloadOptimizationResult as Line,
-} from "@/types/optimization";
 
+import type { ModelSummary, WorkloadOptimizationResult as Line } from "./presentation";
 import {
   decisions,
   leverNames,
@@ -387,7 +384,7 @@ export function WorkloadResultCard({
   expanded: boolean;
 }) {
   const [open, setOpen] = useState(expanded);
-  const { workload: w } = row;
+  const w: Line["workload"] & { name?: string } = row.workload;
   return (
     <article className="workload-result panel">
       <h3>

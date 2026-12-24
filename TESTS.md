@@ -93,7 +93,19 @@ Local PostgreSQL 18 passed the migration, table and function permission checks, 
 
 The local browser workflow checked calculation against POST /api/optimize, the real missing-database response, a simulated successful retry with the same request ID, subsequent edits and the absence of stale saved state. The dashboard fit 360, 390, 768, 1024 and 1440px widths.
 
-**Pending hosted checks.** Use an isolated Supabase test project with Gemini disabled. Apply migrations via the CLI. Verify public and signed-in client roles cannot invoke any of the seven functions, and the service secret can invoke the RPCs without direct table access. Submit the same confirmed request twice and compare IDs. Check that GET omits original identifiers and lead information. Exercise concurrent reservations with synthetic receipts against the test project through the Data API. Verify the same boundaries as above, including connection loss and retry behavior. Verify Vercel replaces caller-supplied forwarding headers and returns 429 with Retry-After. Confirm all instances share one ledger before following the README cutover. Never simulate charges against the live ledger.
+**Pending hosted checks.** Use an isolated Supabase test project with Gemini disabled. Apply migrations via the CLI. Verify public and signed-in client roles cannot invoke any of the nine functions, and the service secret can invoke the RPCs without direct table access. Submit the same confirmed request twice and compare IDs. Check that GET omits original identifiers and lead information. Exercise concurrent reservations with synthetic receipts against the test project through the Data API. Verify the same boundaries as above, including connection loss and retry behavior. Verify Vercel replaces caller-supplied forwarding headers and returns 429 with Retry-After. Confirm all instances share one ledger before following the README cutover. Never simulate charges against the live ledger.
+
+## Publishing and email
+
+Run `npm test -- tests/sharing.test.tsx tests/email.test.ts tests/backend.test.ts`. The email suite intercepts SDK HTTP requests. It needs no real recipient or API key.
+
+- [Sharing](tests/sharing.test.tsx) covers coalesced creation, retry keys, edit invalidation, trusted origins, historical rendering, metadata, removal of identifying data, unsupported or broken storage, and conditional forms.
+- [Email](tests/email.test.ts) checks contact validation, price consent, both interest types, limits, admission ordering, non-delivery duplicates, HTML and text output, refusal, timeout, ambiguous settlement and unavailable configuration.
+- [Backend](tests/backend.test.ts) checks the confirmed absolute link alongside authoritative calculation. The optional [PostgreSQL tests](tests/postgres.test.ts) now check six protected tables and nine RPCs, concurrent dispatch, rejection recovery, pending and unknown protection, idempotent receipts, recipient aliases and global rolling limits.
+
+Phase 9 local browser verification used Chrome, an isolated PostgreSQL cluster, a test adapter from Supabase requests to local SQL and simulated Resend responses. Publish a synthetic high-savings report, copy the URL, open a fresh context, compare metrics and inspect the canonical and card tags and PNG. Check cancellation and connection failures, clipboard fallback, an email refusal followed by acceptance, duplicate requests, private lead rows, consultation and affirmative price interest. Edit to zero usage and verify old and new links independently. Dashboard and public layouts were checked at 360, 390, 768, 1024 and 1440 pixels. Axe found no WCAG 2 A/AA or 2.1 A/AA violations in the tested expanded desktop and mobile forms and public desktop report.
+
+Before release repeat on authorized staging infrastructure with real Supabase and Resend, verify sender DNS and provider events, and inspect previews as a signed-out crawler. Measure deployed Lighthouse scores separately.
 
 ## Updating the catalogue
 

@@ -100,12 +100,12 @@ describe.skipIf(process.env.TOKOMAK_TEST_PG !== "1")("isolated PostgreSQL", () =
       await sql(
         "select count(*) from pg_class where relnamespace='tokomak'::regnamespace and relkind='r' and relrowsecurity",
       ),
-    ).toBe("5");
+    ).toBe("6");
     expect(
       await sql(
         "select count(*) from pg_proc where proname like 'tokomak_%' and has_function_privilege('service_role',oid,'execute') and not has_function_privilege('anon',oid,'execute') and not has_function_privilege('authenticated',oid,'execute')",
       ),
-    ).toBe("7");
+    ).toBe("9");
     await expect(sql("set role anon; select public.tokomak_usage()")).rejects.toThrow();
     await expect(
       sql("set role service_role; select * from tokomak.leads"),
@@ -168,6 +168,51 @@ describe.skipIf(process.env.TOKOMAK_TEST_PG !== "1")("isolated PostgreSQL", () =
     );
     expect(dto.report).toEqual(report);
   });
+  it("serializes email claims, blocks uncertain retries and enforces rolling limits", async () => {
+    const claimFor = async (email: string) => {
+      const { id } = JSON.parse(
+        await call(
+          `tokomak_save('${randomUUID()}','[{}]','{"results":[{}],"catalogueVersion":"v1"}','v1','m1')`,
+        ),
+      );
+      const claim = `tokomak_claim_email('${id}','${email}')`;
+      await expect(call(claim)).rejects.toThrow();
+      await call(
+        `tokomak_lead('${id}','${email}',null,null,null,'report-delivery',false)`,
+      );
+      return async () => JSON.parse(await call(claim));
+    };
+    const claim = await claimFor("user@example.org");
+    const results = await Promise.all(Array.from({ length: 5 }, claim));
+    const claims = results.filter((x) => x.status === "claimed");
+    expect(claims).toHaveLength(1);
+    expect(results.filter((x) => x.status === "pending")).toHaveLength(4);
+    const finish = (id: string, status: string, provider = "null") =>
+      call(`tokomak_finish_email('${id}','${status}',${provider})`);
+    expect(await finish(claims[0].id, "failed")).toBe("t");
+    const second = await claim();
+    expect(second.status).toBe("claimed");
+    expect(await finish(second.id, "unknown")).toBe("t");
+    expect(await finish(second.id, "failed")).toBe("f");
+    expect((await claim()).status).toBe("unknown");
+    const other = await claimFor("user+alias@example.org");
+    const success = await other();
+    expect(await finish(success.id, "accepted", "'msg'")).toBe("t");
+    expect(await finish(success.id, "accepted", "'msg'")).toBe("t");
+    expect((await other()).status).toBe("accepted");
+    expect((await (await claimFor("user@example.org"))()).status).toBe("limited");
+    const next = await claimFor("different@example.org");
+    await sql(
+      "insert into tokomak.email_attempts(lead_id,status) select lead_id,'failed' from tokomak.email_attempts cross join generate_series(1,7) limit 7",
+    );
+    expect((await next()).status).toBe("limited");
+    await sql("update tokomak.email_attempts set created_at=now()-interval '2 minutes'");
+    expect((await next()).status).toBe("claimed");
+    await sql(
+      "insert into tokomak.email_attempts(lead_id,status,created_at) select lead_id,'failed',now()-interval '3 hours' from tokomak.email_attempts cross join generate_series(1,69) limit 69",
+    );
+    expect((await (await claimFor("another@example.org"))()).status).toBe("limited");
+  }, 30000);
   it("serializes competing rate increments and clears expired windows", async () => {
     // Keep the race inside one real database minute, even on a slow Windows host.
     await sql(

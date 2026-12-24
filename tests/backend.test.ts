@@ -15,6 +15,7 @@ vi.mock("server-only", () => ({}));
 const env: NodeJS.ProcessEnv = {
   NODE_ENV: "test",
   VERCEL: "1",
+  APP_URL: "https://tokomak.example",
   RATE_LIMIT_HASH_SECRET: "x".repeat(32),
 };
 const workload: Workload = {
@@ -89,7 +90,9 @@ describe("immutable snapshots", () => {
   it("saves only server results after removing identifiers and names, then filters retrieval recursively", async () => {
     const rpc = repository({ ...metadata, private: true });
     const created = await createReport(request(input), env, rpc);
-    expect(await created.json()).toEqual({ data: metadata });
+    expect(await created.json()).toEqual({
+      data: { ...metadata, url: env.APP_URL + "/report/" + metadata.id },
+    });
     const [method, params] = rpc.mock.calls[1];
     expect(method).toBe("tokomak_save");
     const clean = { ...workload, name: undefined, id: "line-1" };

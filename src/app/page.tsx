@@ -15,7 +15,6 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
 import { getAllProviders, getModelsByProvider } from "@/lib/catalogue";
 
 const providers = getAllProviders().filter((p) => getModelsByProvider(p.id).length > 0);
@@ -50,7 +49,6 @@ const features = [
     icon: Share2,
     name: "Shareable reports",
     copy: "Save an analysis and share a link with your team to review trade-offs together.",
-    planned: true,
   },
 ];
 const steps = [
@@ -82,7 +80,7 @@ const questions = [
   ],
   [
     "Does Tokomak store my information?",
-    "Manual drafts stay in this browser when local storage is available. Reset clears them. Calculations run locally. Optional AI extraction sends your description to Tokomak and, when enabled, Google Gemini.",
+    "Manual drafts stay in this browser when local storage is available. Reset clears them. Calculations run locally. Optional AI extraction sends your description to Tokomak and, when enabled, Google Gemini. Confirmed reports are public by link. Contact details are stored separately.",
   ],
   [
     "Is Tokomak free to use?",
@@ -208,15 +206,10 @@ export default function Home() {
         <p className="eyebrow">Capabilities</p>
         <h2>Control your LLM spend</h2>
         <div className="feature-grid">
-          {features.map(({ icon: Icon, name, copy, planned }) => (
+          {features.map(({ icon: Icon, name, copy }) => (
             <article key={name} className="panel">
               <div className="flex items-center justify-between">
                 <Icon size={29} strokeWidth={1.65} />
-                {planned && (
-                  <Badge variant="outline" className="rounded-sm font-mono uppercase">
-                    Planned
-                  </Badge>
-                )}
               </div>
               <h3>{name}</h3>
               <p>{copy}</p>
