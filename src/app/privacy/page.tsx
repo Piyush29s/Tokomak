@@ -40,21 +40,27 @@ export default function Privacy() {
         <p>
           The application keeps the description and review notes out of local storage.
           Accepted workload fields become part of your local draft. The protected service
-          uses a keyed digest of your IP address for rate limiting and stores short-lived
-          usage counters and reservations in Redis.
+          uses a keyed digest of your IP address for rate limiting. PostgreSQL stores
+          request counters and spending reservations separately from reports.
         </p>
       </section>
       <section>
         <h2>Reports and network use</h2>
         <p>
-          Generated results stay in memory and are cleared on refresh. Manual editing does
+          Unsaved results stay in memory and are cleared on refresh. Manual editing does
           not submit workload values to a server, model provider or database. Loading the
           site still makes ordinary page and asset requests. The provider links on the
           methodology page take you to external sites with their own policies.
         </p>
         <p>
-          Database-backed report saving, email delivery and public sharing are planned
-          features. None is active in this version.
+          Confirming Save report sends usage and model selections to the server. A saved
+          snapshot excludes your workload names and original identifiers. Anyone with its
+          report ID can retrieve the snapshot. Reset clears only the local draft.
+        </p>
+        <p>
+          The contact API stores submitted email addresses, optional business details,
+          interest and marketing consent separately. These details are excluded from
+          report responses. Email delivery and public report pages are planned.
         </p>
       </section>
     </article>

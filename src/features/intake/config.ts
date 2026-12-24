@@ -11,14 +11,21 @@ const bounded = (max: number) =>
     .transform(Number)
     .pipe(z.int().max(max))
     .default(max);
+// Decimal string to millionths without binary floating point arithmetic.
+function micros(text: string) {
+  const [whole, fraction = ""] = text.split(".");
+  if (!/^\d+(\.\d{1,6})?$/.test(text)) throw new IntakeError("unavailable");
+  return Number(whole + fraction.padEnd(6, "0"));
+}
 const configuration = z.object({
   GEMINI_API_KEY: z.string().trim().min(1),
   GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
   LLM_DAILY_SPEND_LIMIT_USD: z
     .string()
     .regex(/^\d(\.\d{1,6})?$/)
-    .transform(Number)
-    .pipe(z.number().positive().max(5)),
+    .default("2")
+    .transform(micros)
+    .pipe(z.int().positive().max(5_000_000)),
   LLM_MAX_INPUT_CHARACTERS: bounded(intakeLimits.characters),
   LLM_MAX_BODY_BYTES: bounded(intakeLimits.bytes),
   LLM_MAX_WORKLOADS: bounded(intakeLimits.workloads),
@@ -43,11 +50,17 @@ export function intakeConfig(env: NodeJS.ProcessEnv) {
     throw new IntakeError("unavailable");
   const { input, output } = model.pricing.standard;
   // One USD per million tokens equals one microdollar per token.
+  const inputUnits = BigInt(micros(String(input))),
+    outputUnits = BigInt(micros(String(output)));
+  if (inputUnits <= 0n || outputUnits <= 0n) throw new IntakeError("unavailable");
   const cost = (prompt: number, generated: number) =>
-    Math.ceil(prompt * input + generated * output);
+    Number(
+      (BigInt(prompt) * inputUnits + BigInt(generated) * outputUnits + 999999n) /
+        1000000n,
+    );
   return {
     ...parsed.data,
-    dailyMicros: Math.round(parsed.data.LLM_DAILY_SPEND_LIMIT_USD * 1_000_000),
+    dailyMicros: parsed.data.LLM_DAILY_SPEND_LIMIT_USD,
     // Reserve full documented model limits even if token estimates are imperfect.
     worstMicros: cost(model.contextWindow, model.maxOutputTokens),
     cost,

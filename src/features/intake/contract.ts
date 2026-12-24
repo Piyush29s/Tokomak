@@ -54,7 +54,10 @@ export const failures = {
 } as const;
 
 export class IntakeError extends Error {
-  constructor(readonly code: keyof typeof failures) {
+  constructor(
+    readonly code: keyof typeof failures,
+    readonly retryAfter?: number,
+  ) {
     super(failures[code][1]);
   }
 }

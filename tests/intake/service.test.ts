@@ -8,6 +8,7 @@ import { handleIntake } from "@/features/intake/service";
 
 import { description, support } from "./fixtures";
 
+vi.mock("server-only", () => ({}));
 const env: NodeJS.ProcessEnv = {
   NODE_ENV: "test",
   AI_INTAKE_ENABLED: "true",
@@ -26,11 +27,21 @@ function request(
 }
 function setup() {
   const settle = vi.fn(async () => {});
-  const reserve = vi.fn(async () => ({ settle }));
+  const uncertain = vi.fn(async () => {});
+  const release = vi.fn(async () => {});
+  const reserve = vi.fn(async () => ({ settle, uncertain, release }));
   const provider = vi
     .fn<IntakeProvider>()
     .mockResolvedValue({ output: { workloads: [support] }, actualMicros: 500 });
-  return { settle, reserve, provider, guard: () => ({ reserve }), env: { ...env } };
+  return {
+    settle,
+    uncertain,
+    release,
+    reserve,
+    provider,
+    guard: () => ({ reserve }),
+    env: { ...env },
+  };
 }
 async function failure(response: Response, code: keyof typeof failures) {
   const [status, message] = failures[code];
@@ -42,6 +53,19 @@ afterEach(() => {
 });
 
 describe("bounded, fail-closed intake", () => {
+  it("releases only when cancellation is known before dispatch", async () => {
+    const controller = new AbortController();
+    const req = new Request(request(), { signal: controller.signal });
+    const app = setup();
+    app.reserve.mockImplementationOnce(async () => {
+      controller.abort();
+      return { settle: app.settle, uncertain: app.uncertain, release: app.release };
+    });
+    await failure(await handleIntake(req, app), "timeout");
+    expect(app.provider).not.toHaveBeenCalled();
+    expect(app.release).toHaveBeenCalledTimes(1);
+    expect(app.uncertain).not.toHaveBeenCalled();
+  });
   it.each([
     "",
     "{",
@@ -104,7 +128,7 @@ describe("bounded, fail-closed intake", () => {
     async (code) => {
       const app = setup();
       app.reserve.mockRejectedValue(
-        code === "unavailable" ? new Error("redis token") : new IntakeError(code),
+        code === "unavailable" ? new Error("db token") : new IntakeError(code),
       );
       await failure(await handleIntake(request(), app), code);
       expect(app.provider).not.toHaveBeenCalled();
@@ -145,7 +169,7 @@ describe("bounded, fail-closed intake", () => {
     expect(app.provider).toHaveBeenCalledTimes(2);
     expect(app.reserve).toHaveBeenCalledTimes(2);
   });
-  it("preserves reservations on timeouts, provider errors, schema failures and empty extractions", async () => {
+  it("settles known usage before validating the extraction and holds uncertain calls", async () => {
     const app = setup();
     app.provider
       .mockRejectedValueOnce(new DOMException("timeout", "TimeoutError"))
@@ -155,23 +179,28 @@ describe("bounded, fail-closed intake", () => {
     for (const code of ["timeout", "unavailable", "output", "empty"] as const)
       await failure(await handleIntake(request(), app), code);
     expect(app.provider).toHaveBeenCalledTimes(4);
-    expect(app.settle).not.toHaveBeenCalled();
+    expect(app.settle).toHaveBeenCalledWith(1);
+    expect(app.uncertain).toHaveBeenCalledTimes(3);
   });
 });
 
-describe("Gemini and Redis wire contracts with mocked fetch", () => {
+describe("Gemini and PostgreSQL wire contracts with mocked fetch", () => {
   const production = {
     ...env,
     VERCEL: "1",
     VERCEL_ENV: "production",
-    AI_INTAKE_GUARD_VERIFIED: "true",
-    UPSTASH_REDIS_REST_URL: "https://fixture.upstash.io",
-    UPSTASH_REDIS_REST_TOKEN: "placeholder",
+    AI_INTAKE_POSTGRES_VERIFIED: "true",
+    RATE_LIMIT_HASH_SECRET: "x".repeat(32),
+    SUPABASE_URL: "https://fixture.supabase.co",
+    SUPABASE_SECRET_KEY: "sb_secret_test_placeholder_long",
   };
   const ip = { "x-vercel-forwarded-for": "192.0.2.1" };
   it("requires trusted ingress and a receipt matching the atomic reservation", async () => {
     const app = { ...setup(), env: production, guard: deploymentGuard };
-    const fetch = vi.fn().mockResolvedValue(Response.json({ result: "wrong receipt" }));
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(0))
+      .mockResolvedValueOnce(Response.json("wrong receipt"));
     vi.stubGlobal("fetch", fetch);
     const untrusted: Record<string, string>[] = [
       { "x-forwarded-for": "192.0.2.1" },
@@ -181,9 +210,9 @@ describe("Gemini and Redis wire contracts with mocked fetch", () => {
       await failure(await handleIntake(request(undefined, headers), app), "unavailable");
     for (const change of [
       { VERCEL_ENV: "preview" },
-      { AI_INTAKE_GUARD_VERIFIED: "false" },
-      { UPSTASH_REDIS_REST_TOKEN: "" },
-      { UPSTASH_REDIS_REST_URL: "http://fixture.upstash.io" },
+      { AI_INTAKE_POSTGRES_VERIFIED: "false" },
+      { SUPABASE_SECRET_KEY: "" },
+      { RATE_LIMIT_HASH_SECRET: "short" },
     ]) {
       await failure(
         await handleIntake(request(undefined, ip), {
@@ -201,8 +230,9 @@ describe("Gemini and Redis wire contracts with mocked fetch", () => {
     const app = { ...setup(), env: production, guard: deploymentGuard };
     const fetch = vi
       .fn()
-      .mockResolvedValueOnce(Response.json({ result: "rate" }))
-      .mockResolvedValueOnce(Response.json({ result: "budget" }))
+      .mockResolvedValueOnce(Response.json(23))
+      .mockResolvedValueOnce(Response.json(0))
+      .mockResolvedValueOnce(Response.json("budget"))
       .mockRejectedValueOnce(new Error("offline"));
     vi.stubGlobal("fetch", fetch);
     for (const code of ["rate", "budget", "unavailable"] as const)
@@ -212,8 +242,9 @@ describe("Gemini and Redis wire contracts with mocked fetch", () => {
   it("charges thought tokens and binds the refund to the same day and receipt", async () => {
     const fetch = vi
       .fn()
+      .mockResolvedValueOnce(Response.json(0))
       .mockImplementationOnce(async (_, init) =>
-        Response.json({ result: JSON.parse(init.body).at(-1) }),
+        Response.json(JSON.parse(init.body).p_id),
       )
       .mockResolvedValueOnce(
         Response.json({
@@ -232,7 +263,7 @@ describe("Gemini and Redis wire contracts with mocked fetch", () => {
           },
         }),
       )
-      .mockResolvedValueOnce(Response.json({ result: 1 }));
+      .mockResolvedValueOnce(Response.json(true));
     vi.stubGlobal("fetch", fetch);
     const result = await handleIntake(request(undefined, ip), {
       env: production,
@@ -240,18 +271,16 @@ describe("Gemini and Redis wire contracts with mocked fetch", () => {
       provider: gemini,
     });
     expect(result.ok).toBe(true);
-    expect(fetch).toHaveBeenCalledTimes(3);
-    const reserve = JSON.parse(fetch.mock.calls[0][1].body);
-    expect(reserve[0]).toBe("EVAL");
-    expect(reserve[3]).not.toContain("192.0.2.1");
-    expect(fetch.mock.calls[1][0]).not.toContain(env.GEMINI_API_KEY);
-    expect(fetch.mock.calls[1][1].redirect).toBe("error");
-    const settle = JSON.parse(fetch.mock.calls[2][1].body);
-    expect(settle.slice(3)).toEqual([
-      reserve[4],
-      reserve.at(-1),
-      intakeConfig(env).cost(100, 30),
-    ]);
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(fetch.mock.calls[0][1].body).not.toContain("192.0.2.1");
+    const reserve = JSON.parse(fetch.mock.calls[1][1].body);
+    expect(fetch.mock.calls[2][0]).not.toContain(env.GEMINI_API_KEY);
+    expect(fetch.mock.calls[2][1].redirect).toBe("error");
+    expect(JSON.parse(fetch.mock.calls[3][1].body)).toEqual({
+      p_id: reserve.p_id,
+      p_status: "settled",
+      p_actual: intakeConfig(env).cost(100, 30),
+    });
   });
   it("does not refund when usage totals contradict the breakdown", async () => {
     const app = setup();

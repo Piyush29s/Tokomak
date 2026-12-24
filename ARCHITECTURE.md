@@ -8,7 +8,7 @@ Tokomak uses one Next.js App Router application. A single repository and build l
 
 | Path                      | Responsibility                                                                                  |
 | ------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/app/`                | Root layout, metadata, global styles, icon and the four page routes                             |
+| `src/app/`                | Root layout, metadata, global styles, icon and four pages and API route handlers                |
 | `src/components/layout/`  | Site header and footer                                                                          |
 | `src/components/ui/`      | Locally owned shadcn/ui primitives with no feature dependencies                                 |
 | `src/lib/`                | Offline model queries, rate-card enumeration and shared class composition                       |
@@ -19,6 +19,9 @@ Tokomak uses one Next.js App Router application. A single repository and build l
 | `src/features/workload/`  | Manual cards, draft lifecycle, validation feedback, live summary and results handoff            |
 | `src/features/intake/`    | Description and review UI, extraction contracts, Gemini adapter and spending guard              |
 | `src/features/results/`   | Report presentation, comparisons, charts, explanations and source links                         |
+| `src/features/reports/`   | Save state, immutable snapshot contracts and report repository                                  |
+| `src/features/leads/`     | Contact validation, client submission and private persistence                                   |
+| `supabase/migrations/`    | PostgreSQL tables, constraints, grants and atomic RPCs                                          |
 | `public/`                 | Static assets available to any visitor                                                          |
 | `tests/`                  | Vitest checks against source modules via the app alias                                          |
 | `.github/workflows/`      | Automated checks before integration                                                             |
@@ -51,22 +54,84 @@ The server-only [POST handler](src/app/api/intake/route.ts) delegates to [the se
 
 After admission the provider gets one abortable request. The adapter reads one completed text output. [Normalization](src/features/intake/normalize.ts) validates the raw shape, checks explicit quotes, converts time periods and resolves literal provider and model aliases. Unknown or conflicting references require review. The existing intake schema validates partial values with provenance, unique IDs, context checks and collection limits. The browser validates the response again. [PROMPTS.md](PROMPTS.md) records the full contract. The endpoint returns drafts or a sanitized error, never a report.
 
-### Spending and rate protection
+## Persistence and server boundary
 
-The [guard](src/features/intake/guard.ts) requires trusted Vercel production metadata, a single valid client IP, explicit operational attestation and dedicated [Upstash Redis REST](https://upstash.com/docs/redis/features/restapi) credentials. No process-local fallback exists. One Lua operation checks the Redis UTC day, increments a 60-second per-IP counter keyed by HMAC, limits it to five attempts and atomically records a random receipt with the new daily total. Shared hash slots keep the keys together. The spend key expires after 48 hours. Unknown replies and connectivity failures block dispatch.
+```mermaid
+flowchart LR
+  Editor --> Local[Browser calculation] --> Dashboard
+  Dashboard -->|Confirmed save| API[Next.js routes]
+  API -->|Workloads only| Engine[Same deterministic engine]
+  Engine --> Snapshot[Sanitized snapshot]
+  Snapshot --> DB[Server-only Supabase RPC]
+  API -->|Lookup or lead| DB
+  DB --> PG[(PostgreSQL)]
+  Editor -->|Description| Intake
+  Intake -->|Throttle and reserve| DB
+  Intake -->|One authorized attempt| Gemini
+  Gemini --> Intake
+  Intake -->|Reconcile| DB
+  Intake -->|Drafts for review| Editor
+```
 
-The ledger uses integer microdollars, rounds charges up and admits at most $5 per UTC reservation day. It reserves the entire audited model input and output limits at catalogue text rates, including possible thinking, even when the configured request is smaller. With this snapshot each reservation holds $0.478413. Smaller remaining budgets deny the call. This favors safety over utilization.
+```mermaid
+erDiagram
+  REPORTS ||--o{ LEADS : references
+  LLM_DAILY_USAGE ||--o{ LLM_USAGE_RESERVATIONS : covers
+  REPORTS {
+    uuid id PK
+    uuid request_id UK
+    jsonb workload_data
+    jsonb result_data
+    int schema_version
+    text pricing_catalogue_version
+    text methodology_version
+  }
+  LEADS {
+    uuid id PK
+    uuid report_id FK
+    text email
+    text interest_type
+    boolean marketing_consent
+  }
+  RATE_LIMITS {
+    text endpoint PK
+    text client_hash PK
+    timestamptz window_start PK
+    timestamptz expires_at
+  }
+  LLM_DAILY_USAGE {
+    date usage_date PK
+    text budget_scope PK
+    bigint reserved_cost
+    bigint settled_cost
+  }
+  LLM_USAGE_RESERVATIONS {
+    uuid id PK
+    date usage_date FK
+    text budget_scope FK
+    text status
+    bigint reserved_cost
+    bigint actual_cost
+  }
+```
 
-After successful validation, consistent usage totals can release the difference once, against the same receipt and day. Missing or contradictory totals, invalid responses and timeouts keep the full reservation. There is no automatic retry. A new attempt must reserve again. A failed settlement cannot trigger a second model call. The design depends on trusted ingress, an intact durable ledger shared across all instances, current rates and exclusive use of the key. Hosted enforcement remains unverified. See the [activation checklist](README.md#environment).
+[Route handlers](src/app/api) pass HTTP requests to feature services. Shared JSON handling bounds declared and streamed bytes, rejects invalid UTF-8 and stops slow body reads. The [server-only SDK client](src/lib/supabase/server.ts) initializes lazily, reuses a client within the runtime, disables sessions and retries, and bounds each RPC to 4.5 seconds. Errors expose safe application messages. Operational warnings omit request data. The public catalogue can be cached. Other routes use no-store.
 
-## Planned boundaries
+**Reports.** The editor supplies a SaveReport action to ResultsDashboard. Only a confirmed save submits workloads, preview catalogue version and a random idempotency UUID. Retries reuse the UUID. Edits discard the report and unmount the mutation, cancelling any in-flight UI update. A server commit may have completed before cancellation. The [service](src/features/reports/service.ts) checks the preview version, removes names, replaces all workload IDs with positional identifiers and runs the deterministic engine again. Strict input excludes prices and totals. It stores a versioned snapshot with model labels, rates, citations and assumptions. The unique request key serializes retries. Changed content under a key returns 409. The generated report UUID is an access capability. Keep it private. There is no list or update API.
 
-Create each directory with its first implementation. Keep feature-specific types, components and validation close to their owner.
+The [repository](src/features/reports/repository.ts) uses an explicit SQL projection followed by the nested V1 DTO allowlist. GET reads original JSONB without a live model lookup or recalculation. Preserve V1 readers and introduce a new schema or methodology version when appropriate. The 3 MiB database check and 50-line submission limit bound snapshots. Use a retention policy before operating at scale. Reports currently live until administrator deletion. That cascades to their leads.
 
-| Future path             | Responsibility                                                               |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| `src/features/reports/` | Persist, retrieve and present results, including public sharing and previews |
-| `src/features/leads/`   | Capture contact details and coordinate email delivery                        |
+**Leads.** Contact data lives in a separate table. The [lead service](src/features/leads/service.ts) normalizes email, validates optional business details, checks explicit consent and delegates to an atomic insert with a report foreign key. The first submission wins per report, normalized email and interest. Duplicates never enable marketing. The client utility stores interest only. Mail, subscription management and public pages remain future work.
+
+**Permissions.** The [migration](supabase/migrations/20261223000100_tokomak.sql) keeps all tables in the unexposed tokomak schema, enables RLS with no public policies and revokes direct privileges including service_role. Only service_role receives execution grants on the seven public functions. Each runs as its migration owner with an empty search path, fully qualified application objects and static SQL. The owner is trusted. Keep the project key exclusively on the server. The [Supabase API security guide](https://supabase.com/docs/guides/api/securing-your-api) describes the grant and RLS layers.
+
+### Throttling and spending protection
+
+- Rate counters use endpoint, HMAC-SHA256 of a trusted Vercel client IP and a one-minute window. Each RPC atomically increments up to its limit, returns seconds to retry and removes up to 64 expired rows using the expiry index and skip-locked cleanup. Idle expired digests remain until subsequent requests. Development shares one local bucket. Only standalone optimization skips database throttling when no backend settings exist. Sensitive endpoints fail closed. Browser edits never call these services.
+- The [intake guard](src/features/intake/guard.ts) requires explicit PostgreSQL verification and production Vercel metadata. Rate admission precedes a UUID reservation. Integer microdollar accounting rounds up using exact decimal rates and bigint arithmetic. It holds the model's entire documented input and output capacity including thinking, even though the configured request is much smaller. The current maximum is $0.478413 per attempt.
+- A conditional update on one UTC-day row serializes writers, checking reserved plus settled plus new cost against the configured cap. A database check independently limits the total to $5. Receipt insertion is in the same transaction. The final UTC minute declines new attempts to leave room for the bounded call. Accounting uses admission date even for later reconciliation. A daily row with reservations cannot be deleted.
+- No transaction spans Gemini. Consistent usage settles under a receipt row lock before semantic validation. Only pre-dispatch cancellation releases the whole amount. Missing or contradictory usage and ambiguous failures retain a full hold. If reconciliation fails, the last committed state stands. Identical terminal transitions are idempotent and conflicting ones fail. Every new attempt must reserve independently.
+- The ceiling covers this application's standard text-token charges on one shared ledger and dedicated key. It depends on accurate rates, durable state, exclusive traffic and trusted ingress. Monthly provider controls can lag. Never operate independent Redis and Postgres ledgers concurrently. See the [cutover procedure](README.md#switching-the-live-phase-6-deployment).
 
 ## Domain and validation
 
@@ -76,7 +141,7 @@ Each workload declares its current deployment, monthly request count, average in
 
 The application caps each workload at one billion monthly requests and two million tokens per direction before stricter model limits. For a shared window both directions must fit together. For separate limits each is checked independently. Missing maximums are never invented. Averages cannot prove that every real request fits. A separate output setting may be required beyond a documented default.
 
-IDs are limited to 64 characters, optional names to 100, and intake reasons to 300. Submitted JSON after parsing is limited to 64 KiB in UTF-8. A future endpoint must also limit raw request bytes before parsing. These bounds keep interactive submissions manageable and leave room for current long-context workloads.
+IDs are limited to 64 characters, optional names to 100, and intake reasons to 300. Submitted JSON after parsing is limited to 64 KiB in UTF-8. The API also limits raw request bytes before parsing. These bounds keep interactive submissions manageable and leave room for current long-context workloads.
 
 The draft envelope uses `{ id, values, metadata }` for each line. Every required field carries provenance. Explicit values are supplied by the user, inferred values need a reason, and assumptions require confirmation. Missing and unresolved fields must be absent from values. An unresolved field also records the ambiguity. The name may be omitted entirely. After user review, project each line to `{ id, ...values }` and parse with `submissionSchema`. Revalidate on the server. The draft alone never authorizes a calculation.
 

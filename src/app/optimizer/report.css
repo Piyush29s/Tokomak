@@ -701,10 +701,10 @@
     }
     .report-header .actions {
       width: 100%;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
     }
     .report-header .button {
-      flex: 1;
+      flex: 1 1 130px;
       padding: 10px 6px;
       gap: 6px;
       font-size: 0.82rem;

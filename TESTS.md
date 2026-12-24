@@ -72,15 +72,28 @@ Lighthouse 12.8.2 ran on the local production build with mobile settings. Naviga
 Run `npm test -- tests/intake`. The fixtures need no keys, database or network access.
 
 - [fixtures.ts](tests/intake/fixtures.ts) contains synthetic support chat and weekly classification examples. [extraction.test.ts](tests/intake/extraction.test.ts) covers grounded IDs, explicit counts, k suffixes, daily and weekly conversions, missing percentages, full-share guesses, ambiguous models, mismatches, invalid numerics, task and quality IDs, context and collection limits. Review tests check provenance, unfinished entries, append, replace, ID collisions, manual analysis and invalidation.
-- [service.test.ts](tests/intake/service.test.ts) checks the streamed request boundary, strict configuration, disabled mode, rate and budget denials, ordering, no retries, timeout handling, error sanitization, empty and invalid output, credentials, trusted IP checks and settlement. Mocked fetch exercises the Gemini envelope, thought-token reconciliation and the Redis receipt contract. Production deployments are never contacted.
+- [service.test.ts](tests/intake/service.test.ts) checks the streamed request boundary, strict configuration, disabled mode, rate and budget denials, ordering, no retries, timeout handling, error sanitization, empty and invalid output, credentials, trusted IP checks and settlement. Mocked fetch exercises the Gemini envelope, thought-token reconciliation and the PostgreSQL receipt contract. Production deployments are never contacted.
 
 Local browser check with `npm run dev` and no secrets: open `/optimizer`, use the keyboard to switch modes, insert the example and verify the 503 disabled response. Return to manual entry and confirm the description survives switching back. For a success simulation intercept only `POST /api/intake` in the browser with the normalized fixture in [PROMPTS.md](PROMPTS.md). Use fresh IDs on each success. Check inferred and unresolved fields, submit before completion, resolve the second model, confirm, edit, calculate and compare the baseline against the engine. Check append, replace, removal, cancellation, failure, refresh and manual editing while a review is pending.
 
 Phase 6 local verification used headless Chrome, mocked successes, a simulated outage and the real disabled endpoint. The two-workload review fit 360, 390, 768, 1024 and 1440 CSS pixels. Axe reported no WCAG 2 A/AA or 2.1 A/AA violations in the 390px input, review and invalid-review states. Automated checks cannot establish full accessibility.
 
-The exported Redis scripts were also exercised outside CI against a disposable local fakeredis Lua emulator. From 40 concurrent requests on distinct IP keys with a 5,000,000 microdollar ceiling and 478,413 per hold, ten were admitted and thirty denied. Settlement refunded once. A sixth attempt on one IP was denied. This checks script behavior in emulation only.
+## PostgreSQL and backend
 
-Before enabling paid traffic, repeat the script checks against an isolated non-evicting hosted instance using multiple clients and no Gemini calls. Verify the actual trusted IP header cannot be supplied by the caller. Check 60-second expiry, UTC rollover, duplicate settlement, mismatched receipts, concurrent admission near the cap, connection loss, provider timeout and durable recovery across restarts. Confirm the ledger never exceeds its ceiling and uncertain requests retain their holds. Keep both activation flags off until the infrastructure is verified.
+- [backend.test.ts](tests/backend.test.ts) exercises API validation, independent calculation, anonymous snapshots across 50 lines, historical reads, tampering, nested public response filtering, UUID checks, contact normalization, duplicates, marketing consent, identity checks, limits, errors and missing infrastructure. RPC results are simulated.
+- [service.test.ts](tests/intake/service.test.ts) uses mocked HTTP transport through the Supabase SDK. It checks deployment attestation, disabled and unavailable states, rejected reservations, abort before dispatch, thought-token settlement and uncertain attempts. No paid model calls.
+- [postgres.test.ts](tests/postgres.test.ts) is opt-in. Install PostgreSQL binaries on PATH including initdb, pg_ctl and psql. Run as a regular OS user. The suite starts a new disposable cluster on loopback with a random password and port. It creates stand-in Supabase roles, applies migrations in filename order and removes its own cluster after stopping. It never uses the configured project. Run from PowerShell:
+
+```powershell
+$env:TOKOMAK_TEST_PG = "1"
+try { npm test } finally { Remove-Item Env:TOKOMAK_TEST_PG }
+```
+
+Local PostgreSQL 18 passed the migration, table and function permission checks, immutable retries, actual engine JSONB round trip, duplicate leads and foreign keys. Concurrent psql connections compete for three rate slots and five $1 reservations against $5. Tests exercise expiry, duplicate settlement, rollback on duplicate receipt, overcharge, release, uncertain usage and previous-day reconciliation. The suite avoids starting contention across a clock boundary. Normal CI skips these tests when the flag is absent.
+
+The local browser workflow checked calculation against POST /api/optimize, the real missing-database response, a simulated successful retry with the same request ID, subsequent edits and the absence of stale saved state. The dashboard fit 360, 390, 768, 1024 and 1440px widths.
+
+**Pending hosted checks.** Use an isolated Supabase test project with Gemini disabled. Apply migrations via the CLI. Verify public and signed-in client roles cannot invoke any of the seven functions, and the service secret can invoke the RPCs without direct table access. Submit the same confirmed request twice and compare IDs. Check that GET omits original identifiers and lead information. Exercise concurrent reservations with synthetic receipts against the test project through the Data API. Verify the same boundaries as above, including connection loss and retry behavior. Verify Vercel replaces caller-supplied forwarding headers and returns 429 with Retry-After. Confirm all instances share one ledger before following the README cutover. Never simulate charges against the live ledger.
 
 ## Updating the catalogue
 

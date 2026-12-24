@@ -32,6 +32,7 @@ type Props = {
   generatedAt?: string;
   onEdit?: () => void;
   onRecalculate?: () => void;
+  saveAction?: ReactNode;
   capacitySlot?: ReactNode;
   priceAlertSlot?: ReactNode;
 };
@@ -231,6 +232,7 @@ export function ResultsDashboard({
   generatedAt,
   onEdit,
   onRecalculate,
+  saveAction,
   capacitySlot,
   priceAlertSlot,
 }: Props) {
@@ -284,6 +286,7 @@ export function ResultsDashboard({
         </div>
         <div className="actions">
           {edit}
+          {saveAction}
           {onRecalculate && (
             <button type="button" className="button primary" onClick={onRecalculate}>
               <RefreshCw size={16} />

@@ -1,9 +1,18 @@
 # Build log
 
+## 2026-12-24
+
+- **Hours worked** — [Enter your actual hours]
+- **Shipped today** — Completed Phase 7 architecture diagrams, API documentation and the PostgreSQL verification and deployment cutover instructions.
+- **Learned** — [Add your own reflection]
+- **Stuck on** — [Record any blockers you encountered]
+- **Tomorrow** — [Add your intended next steps]
+
 ## 2026-12-23
 
 - **Hours worked** — [Enter your actual hours]
 - **Shipped today** — Added optional Gemini intake, a guarded server endpoint, validated field provenance, review in the workload cards, append and replace choices, and manual fallback. Documented the prompt and protection limits. Checked browser flows with mocked extraction and the disabled local endpoint. Tested reservation scripts in a local Redis emulator. No live Gemini or hosted Redis verification.
+  - Phase 7 added the Supabase client, PostgreSQL migration, private lead storage, immutable report API, dashboard save action, server-side calculation and database-backed request and usage limits. Ran migration, role and concurrency tests on isolated local PostgreSQL 18. Checked the browser save failure and a simulated successful retry. Hosted Supabase was not accessed.
 - **Learned** — [Add your own reflection]
 - **Stuck on** — [Record any blockers you encountered]
 - **Tomorrow** — [Add your intended next steps]
