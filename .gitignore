@@ -21,10 +21,20 @@ supabase/.branches/
 *.pem
 *.key
 
+# Local development and submission preparation
+/AGENTS.md
+/DEMO_SCRIPT.md
+/RELEASE_AUDIT.md
+/SUBMISSION_CHECKLIST.md
+/supabase/README.md
+
 # Test reports and logs
 coverage/
 .vitest/
 test-results/
+playwright-report/
+blob-report/
+.lighthouseci/
 *.log
 
 # Editors and OS files

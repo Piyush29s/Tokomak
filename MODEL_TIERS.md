@@ -26,6 +26,10 @@ Policy for catalogue **2026-12-21.1**, reviewed **2026-12-21**. These are engine
 
 Apply the requirement to the requested task alone. A baseline can describe an existing workload even when the model would fail the recommendation filter. If no candidate qualifies, retain the baseline for review. Never silently relax a quality floor.
 
+## Reading the evidence
+
+Each model link in the matrix is the provider documentation for all six cells in that row. The matching model entry below names any additional evaluation and its scope. A tool-use score informs multi-step suitability. Structured output is evidence of a capability, without establishing classification accuracy. A documented feature, a benchmark result and the engineering choice of a cutoff are different claims. The letters are Tokomak judgments, including where a directly comparable evaluation is unavailable.
+
 ## Matrix
 
 Extract includes classification. RAG includes question answering. Agent means multi-step workflows. Model names link to specifications. The basis column identifies the evidence used for the judgment below.

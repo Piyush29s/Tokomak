@@ -2,11 +2,27 @@
 
 **LLM Cost Optimizer**
 
-Tokomak is a tool for developers and teams to understand LLM API spending and evaluate ways to reduce it.
+Tokomak helps founders and engineering leads work out which LLM workloads are worth optimizing. Describe traffic in English or enter usage manually, then compare model changes, caching, batching and routing against published token prices. The report separates estimated technical savings from fictional Meterline pricing.
+
+**[Live app](https://tokomak-seven.vercel.app) · [Try the optimizer](https://tokomak-seven.vercel.app/optimizer) · [Open a saved demo](https://tokomak-seven.vercel.app/report/4c0b89c1-ba69-4c00-a857-3a94b2291d9c)**
+
+**Demo video** — Recording and public link pending.
+
+## Product tour
+
+Captured from the deployed app on December 24, 2026. The examples use synthetic traffic. No customer data or measured customer savings appear here.
+
+![Tokomak landing page and supported providers](docs/screenshots/landing.png)
+
+![Two workloads with a combined monthly baseline of $2,509.92](docs/screenshots/workload-builder.png)
+
+![Technical savings and model selection compared with batch processing](docs/screenshots/optimization-report.png)
+
+The manual example combines 80,000 support chats with 200,000 nightly classifications. Both use the “Good enough is fine” quality floor. The [AI review](docs/screenshots/intake-review.png) uses a separate description with incomplete model information. Compare the [read-only report](docs/screenshots/public-report.png) and its [social image](docs/screenshots/social-preview.png).
 
 ## Current status
 
-[Phase 10 release audit](RELEASE_AUDIT.md) records local checks, hosted verification gaps and deployment prerequisites. The application connects public snapshot links, dynamic social previews, private contact forms and transactional report email to Supabase PostgreSQL. Manual configuration, deterministic pricing and dashboard calculations work without credentials. The Gemini intake adapter now requires verified PostgreSQL protection on Vercel Production.
+Production checks on December 24 covered one real Gemini extraction, manual calculations, hosted PostgreSQL reports, both interest forms, sharing and dynamic previews. See [production verification](TESTS.md#production-verification). The email adapter is mock-tested. Live delivery was skipped. Manual analysis works without credentials.
 
 | Page                                             | Purpose                                                                |
 | ------------------------------------------------ | ---------------------------------------------------------------------- |
@@ -94,6 +110,21 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). To preview the production app, stop the development server, run `npm run build`, then `npm start`.
 
+## Deploy to Vercel
+
+1. Import the GitHub repository into Vercel with the Next.js preset, project root and Node 22.x. Use `npm ci` and `npm run build`. Configure the production branch as `main`. A push may trigger publication.
+2. Set the variables in [Environment](#environment) on the server in the intended Vercel environment. Set `APP_URL` to its permanent HTTPS origin, without a path. Keep preview traffic isolated from production data and billing. No secrets are needed to build.
+3. Apply reviewed migrations to the correct project and verify its roles before enabling persistence. Use the intake cutover and sender checks below before enabling those services. Environment changes require a new deployment.
+4. After an authorized deployment, run a synthetic calculation, open its saved link while signed out, inspect the preview and verify that the public origin matches. Recheck mobile Lighthouse and GitHub CI for that release.
+
+## Decisions
+
+1. **One Next.js application.** Shared TypeScript and Zod contracts keep the editor and API in sync. Scaling a single route independently would be harder than with separate services.
+2. **Gemini for input, arithmetic in code.** Natural language saves typing but introduces uncertainty. Requiring review adds a step and keeps guesses out of financial recommendations.
+3. **Versioned prices.** A reviewed catalogue makes a calculation reproducible and available offline once loaded. It needs manual updates as providers change prices.
+4. **Immutable public reports.** Colleagues see the same numbers after a pricing refresh. Correcting an input creates another link, so disclose the public scope before saving.
+5. **PostgreSQL counters and reservations.** The database already used for reports can serialize competing requests across functions. This adds latency and makes protected actions unavailable during an outage. Browser calculations still work.
+
 ## Commands
 
 | Command                | Purpose                                                          |
@@ -136,10 +167,12 @@ npx supabase migration list --remote
 
 ### Switching the live Phase 6 deployment
 
+These instructions apply when migrating an older Redis deployment. The current production check found the PostgreSQL ledger in use. Do not repeat the cutover on a verified installation.
+
 - Phase 6 used Upstash Redis. Phase 7 uses one PostgreSQL ledger across all instances. **Never run both accounting systems against paid traffic at the same time.** Stage the new release with `AI_INTAKE_ENABLED=false` and `AI_INTAKE_POSTGRES_VERIFIED=false`. The old verification flag is ignored. Preserve the previous deployment until the migration is ready.
 - Disable old intake, drain outstanding requests and revoke the previous dedicated Gemini key so older deployment URLs cannot continue billing. Keep paid traffic off until the next UTC day after the last Redis charge. Do not roll back to a fresh ledger mid-day. Remove obsolete Upstash settings from the new deployment after cutover.
 - Set a dedicated restricted `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-3.5-flash-lite`. Reverify the [model's rates and limits](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite). Set a separate [Google project spend cap](https://ai.google.dev/gemini-api/docs/billing#project-spend-caps). Its monthly accounting can lag.
-- After independently checking hosted permissions, concurrent reservations, trusted [Vercel IP forwarding](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for) and the UTC cutover, set `AI_INTAKE_POSTGRES_VERIFIED=true` and `AI_INTAKE_ENABLED=true` in Production. Redeploy and run one authorized small extraction. Check the receipt and usage totals. These checks are pending on hosted infrastructure.
+- After independently checking hosted permissions, concurrent reservations, trusted [Vercel IP forwarding](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for) and the UTC cutover, set `AI_INTAKE_POSTGRES_VERIFIED=true` and `AI_INTAKE_ENABLED=true` in Production. Redeploy and run one authorized small extraction. Check the receipt and usage totals. See the [verification record](TESTS.md#production-verification) for the current deployment. Repeat these checks for each new environment.
 - `LLM_DAILY_SPEND_LIMIT_USD` defaults to 2 and accepts positive amounts up to 5 with up to six decimals. Existing explicit settings take precedence. Each initial hold requires $0.478413 at the current snapshot. Keep the optional input, output, workload and timeout settings within the maxima in the template. Missing guards or invalid configuration block paid requests.
 
 ### Backend API
@@ -173,4 +206,4 @@ The application is a modular monolith. `src/app/` owns routing and page composit
 
 ## Assignment records
 
-Maintain [BUILD_LOG.md](BUILD_LOG.md) with actual hours and personal reflections. Follow [AGENTS.md](AGENTS.md) for repository conventions. Recheck the catalogue against the official sources during submission week. Confirm any additional required filenames and formats against the assignment brief.
+See [the build log](BUILD_LOG.md), [retrospective](RETRO.md), [customer interview requirements](CUSTOMER_CONVERSATIONS.md), [go-to-market plan](GTM.md), [economics](UNIT_ECONOMICS.md), [metrics](METRICS.md) and [landing copy](LANDING_COPY.md).

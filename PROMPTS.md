@@ -2,7 +2,7 @@
 
 ## Model and request
 
-Reviewed on **2026-12-23**. Google lists [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) as stable with structured output, 1,048,576 input tokens and 65,536 output tokens. Its [standard paid text rates](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite#pricing) are $0.30 input and $2.50 output per million tokens including thinking. Those figures agree with the existing catalogue. Its documented extraction use case and low list cost suit a short, constrained task. This is an engineering choice. Account access and extraction quality have not been tested against a live model.
+Reviewed on **2026-12-23**. Google lists [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) as stable with structured output, 1,048,576 input tokens and 65,536 output tokens. Its [standard paid text rates](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite#pricing) are $0.30 input and $2.50 output per million tokens including thinking. Those figures agree with the existing catalogue. Its documented extraction use case and low list cost suit a short, constrained task. This is an engineering choice. A subsequent live example is recorded below. It does not establish general extraction accuracy.
 
 [The adapter](src/features/intake/gemini.ts) targets `gemini-3.5-flash-lite` with the official [Interactions REST API](https://ai.google.dev/gemini-api/docs/interactions), revision `2026-05-20`. Direct fetch keeps one reservation tied to one HTTP attempt, disables redirects and passes the cancellation signal. No SDK, automatic retries, history or tools. The request sets `store: false`, `generation_config.max_output_tokens: 4096` and JSON [structured output](https://ai.google.dev/gemini-api/docs/structured-output). Other sampling settings use provider defaults. Server defaults allow 3,000 characters, 16 KiB of JSON, five lines, an estimated input ceiling of 16,384 tokens including context and a 20-second provider deadline. All Phase 6 experiments used fixtures with paid calls disabled.
 
@@ -186,6 +186,21 @@ Unusual numeric notation, truncated output, invented fields or invalid model lim
 
 ## Release review · 2026-12-24
 
-The prompt is unchanged. A regression fixture showed why the application must distinguish a count of 100 from a share of 100%. Normalization requires an explicit full percentage for that share. Evidence anywhere in the text still needs human review for correct attribution to a particular field and workload. No new live model experiment was run.
+The prompt is unchanged. A regression fixture showed why the application must distinguish a count of 100 from a share of 100%. Normalization requires an explicit full percentage for that share. Evidence anywhere in the text still needs human review for correct attribution to a particular field and workload. This regression used fixtures. See the separate deployed check below.
 
-The [Interactions usage contract](https://ai.google.dev/api/interactions-api) is checked before reducing a hold. Unexpected tool or grounding activity keeps the full reservation. A slow admission that would exhaust the UTC safety margin stops before dispatch. See [the audit](RELEASE_AUDIT.md) for the distinction between local ledger tests and hosted billing verification.
+The [Interactions usage contract](https://ai.google.dev/api/interactions-api) is checked before reducing a hold. Unexpected tool or grounding activity keeps the full reservation. A slow admission that would exhaust the UTC safety margin stops before dispatch. See [production verification](TESTS.md#production-verification) for the distinction between local ledger tests and hosted billing verification.
+
+## Deployed extraction · 2026-12-24
+
+One real Gemini request used the two-workload description from the validated examples above. The production endpoint returned HTTP 200. The review showed four inferred and seven unresolved fields. These are the normalized results of that one request, separate from the deterministic fixture.
+
+| Field                 | Support chat       | Nightly job                      |
+| --------------------- | ------------------ | -------------------------------- |
+| Provider / model      | openai / astra-6.3 | Both unresolved                  |
+| Monthly requests      | 40,000             | 3,000 inferred from 700 per week |
+| Input / output tokens | 1,200 / 250        | Both unresolved                  |
+| Task                  | chat               | classification                   |
+| Quality               | good-enough        | Unresolved                       |
+| Repeated / delayable  | 40% / 0%           | Both unresolved                  |
+
+The [review screen](docs/screenshots/intake-review.png) blocked acceptance while information was missing. For this demonstration the reviewer supplied Anthropic Sonnet 5.5, good-enough, 800 input tokens, 30 output tokens, 0% repeated and 100% delayable for the second job. The normal optimizer then calculated a $789.70 monthly baseline. Hosted accounting increased by 1,671 microdollars with one additional settled receipt. This is application accounting, not a provider invoice.
